@@ -36,3 +36,13 @@ with patch.object(inv,'matches',side_effect=[True,False]),patch.object(inv,'view
  assert 'identity changed' in inv.adopt(q)
  create.assert_not_called()
 print('PASS optional Viewer creation, role protection, retry and identity change')
+from urllib.error import HTTPError
+with patch.object(inv,'matches',return_value=True),patch.object(inv.u,'build_opener') as op,patch.object(inv,'add_viewer') as create:
+ for error,msg in [(HTTPError('',401,'',{},None),'401'),(HTTPError('',403,'',{},None),'403'),(TimeoutError(),'timed out'),(ValueError(),'process')]:
+  op.return_value.open.side_effect=error
+  assert msg in inv.adopt(q)
+ op.return_value.open.side_effect=None
+ op.return_value.open.return_value.__enter__.return_value.read.return_value=b'html'
+ assert 'unrecognized' in inv.adopt(q)
+ create.assert_not_called()
+print('PASS admin diagnostics and no writes on failure')

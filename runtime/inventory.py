@@ -145,7 +145,12 @@ def viewer_status(target,login):
   if 'axispi' in roles['viewer']:return 'existing'
   if 'axispi' in roles.get('digusers',()):return 'unknown'
   return 'missing'
- except Exception:return 'unknown'
+ except urllib.error.HTTPError as exc:
+  if exc.code==401:return 'denied'
+  if exc.code==403:return 'forbidden'
+  return 'http'
+ except (TimeoutError,urllib.error.URLError,OSError):return 'network'
+ except Exception:return 'protocol'
 
 def add_viewer(target,login,password):
  url='http://'+target+'/axis-cgi/pwdgrp.cgi'
@@ -172,7 +177,14 @@ def adopt(p):
   if not all(admin):return 'Enter the current camera administrator login for setup.'
   if pw==admin[1]:return 'Choose a separate Viewer password.'
   role=viewer_status(ip,admin)
-  if role=='unknown':return 'Cannot read camera users. Check initial setup and administrator login.'
+  if role not in ('existing','missing','elevated'):
+   return {
+    'denied':'Camera rejected administrator authentication (HTTP 401). Use the current camera admin login, separate from the Viewer password.',
+    'forbidden':'Camera denied access to Users (HTTP 403). Check administrator permissions.',
+    'network':'Camera Users request timed out or could not connect. Check network access.',
+    'http':'Camera Users endpoint returned an unexpected HTTP error.',
+    'protocol':'Could not process camera authentication or Users response.',
+   }.get(role,'Camera returned an unrecognized user list. Check Users in camera setup.')+' No account changes sent.'
   if role=='elevated':return 'Existing axispi has elevated permissions. Check camera Users. No changes sent.'
   if role=='missing':
    if not matches(new):return 'Camera identity changed. Scan again.'
