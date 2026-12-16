@@ -12,12 +12,81 @@ def page(body):
  return """<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>AXIS discovery</title><style>body{max-width:870px;margin:5vh auto;padding:16px;background:#10212b;color:#eef5fa;font:16px/1.5 system-ui}article{background:#1b3442;padding:18px;margin:12px 0;border-radius:12px}input,select,button{padding:10px;border-radius:5px;border:none;font:inherit;margin:6px;max-width:90%}button{background:#aee8ef;cursor:pointer}small,summary,a{color:#92dfdb}label{display:block;margin-top:10px}h2{font-size:19px;margin:0}</style><a href="/cameras">← Camera dashboard</a><h1>AXIS discovery</h1>"""+body
 def form(action):
  return f'<form method="post" action="/cameras/discover" autocomplete="off"><input type="hidden" name="ticket" value="{token}"><input type="hidden" name="op" value="{action}">'
+ROOT_PAGE='/pwdroot/pwdRoot.shtml'
+FREQ='ImageSource.I0.CaptureFrequency'
+FLAG='System.CaptureFrequencySet'
+
+def initial_state(r):
+ if not r.get('ok') or not local(r['ip']) or not r.get('name','').upper().startswith('AXIS M1034-W '):
+  return False
+ base='http://'+r['ip']
+ try:
+  op=u.build_opener(u.ProxyHandler({}),NoRedirect())
+  with op.open(base+'/',timeout=2) as response:
+   if b'url=/pwdroot/pwdRoot.shtml' not in response.read(8192):return False
+  with op.open(base+ROOT_PAGE,timeout=2) as response:
+   raw=response.read(100000)
+  return b'action=update&user=root&pwd=' in raw and b'name="submitForm" action="/pwdroot/pwdRoot.shtml" method="post"' in raw and matches(r)
+ except Exception:return False
+
+def first_form(r):
+ return form('adopt')+f"""<fieldset><legend>First-time setup · AXIS M1034-W</legend>
+ <input type="hidden" name="mac" value="{esc(r['mac'])}"><input type="hidden" name="ip" value="{esc(r['ip'])}">
+ <input type="hidden" name="slot" value="initialize">
+ <p>Use only on an isolated wired network. This camera receives the new root password over unencrypted HTTP. For encrypted setup, use the camera’s own HTTPS wizard instead.</p>
+ <label>New root password<input type="password" name="first" required maxlength="64" autocomplete="new-password"></label>
+ <label>Confirm root password<input type="password" name="again" required maxlength="64" autocomplete="new-password"></label>
+ <label>Power line frequency<select name="hz"><option value="60Hz">60 Hz</option><option value="50Hz">50 Hz</option></select></label>
+ <label><input type="checkbox" name="confirmed" value="yes" required>I verified the serial and want to initialize this camera over HTTP.</label>
+ <button>Set password and frequency</button></fieldset></form>"""
+
+def frequency(r,password,hz):
+ ip=r['ip']
+ url='http://'+ip+'/axis-cgi/param.cgi'
+ mgr=u.HTTPPasswordMgrWithDefaultRealm()
+ mgr.add_password(None,url,'root',password)
+ op=u.build_opener(u.ProxyHandler({}),NoRedirect(),u.HTTPDigestAuthHandler(mgr))
+ def read():
+  with op.open(url+'?action=list&group='+FREQ+','+FLAG,timeout=4) as res:
+   return dict(line.split('=',1) for line in res.read(8192).decode().splitlines() if '=' in line)
+ fields=read()
+ if fields.get('root.'+FLAG)=='no' and fields.get('root.'+FREQ) in ('50Hz','60Hz','0',''):
+  if not matches(r):return False
+  data=urllib.parse.urlencode({'action':'update',FREQ:hz,FLAG:'yes'}).encode()
+  with op.open(url,data=data,timeout=5) as res:
+   if res.read(256).strip()!=b'OK':return False
+  fields=read()
+ return fields.get('root.'+FLAG)=='yes' and fields.get('root.'+FREQ)==hz and matches(r)
+
+def initialize(r,rows,p):
+ pw=p.get('first','')
+ hz=p.get('hz')
+ if not pw or pw!=p.get('again') or len(pw)>64 or hz not in ('50Hz','60Hz'):
+  return 'Check password confirmation and frequency. No changes sent.'
+ if r['ip']!=p.get('ip') or any(a['mac']==r['mac'] or a['ip']==r['ip'] for a in rows) or not initial_state(r):
+  return 'Factory setup no longer verified. No changes sent. Scan again.'
+ data=urllib.parse.urlencode(dict(submitdata='action=update&user=root&pwd=',pwd=pw,dummy='')).encode()
+ try:
+  op=u.build_opener(u.ProxyHandler({}),NoRedirect())
+  with op.open('http://'+r['ip']+ROOT_PAGE,data=data,timeout=5) as res:res.read(1024)
+ except u.HTTPError as e:
+  if e.code not in (301,302,303):return 'Password submission unconfirmed. Check the camera directly before retrying.'
+ except Exception:return 'Password submission unconfirmed. Check the camera directly before retrying.'
+ try:
+  if matches(r) and frequency(r,pw,hz):
+   return 'Administrator login and '+hz+' verified. Scan again to add this camera and create its Viewer.'
+ except Exception:pass
+ return 'Password submitted. Setup not fully verified. Check login and frequency on the camera before adopting.'
+
 def listing(found,rows):
  body=f'<p>{len(found)} unique devices advertised · {len(rows)} registered slots</p><p>Check the serial number on the camera before adopting. Setup can create a missing axispi Viewer. Existing users stay unchanged. Camera IP addresses and NICE settings stay unchanged.</p>'
  for m,r in sorted(found.items(),key=lambda x:x[0] in [a['mac'] for a in rows]):
   known=next((a for a in rows if a['mac']==m),None)
   ip=r['ip']
   body+=f'<article><h2>{esc(r["name"])}</h2><small>{esc(ip)} · {esc(m)}</small>'
+  if not known and not any(a['ip']==ip for a in rows) and initial_state(r):
+   body+=first_form(r)+'</article>'
+   continue
   if m==provision.serial and ip==provision.target and r['ok'] and not known and any(x['ip']==provision.final and not x['mac'] for x in rows):
    body+='<details open id="slot-7"><summary>Clone and replace Camera 7 · preview first</summary>'+provision.start(rows,form)+'</details>'
   if known and known['ip']==ip:body+='<p>Registered · '+esc(known['camera'])+'</p>'
@@ -92,6 +161,7 @@ def adopt(p):
  r=cache.get(p.get('mac'))
  if not r:return 'Scan again.'
  rows=fleet()
+ if p.get('slot')=='initialize':return initialize(r,rows,p)
  try:updated,new=plan(rows,r,p)
  except ValueError as e:return str(e)
  ip=new['ip'];pw=p.get('password','')

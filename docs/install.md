@@ -50,3 +50,9 @@ For a dedicated Pi, start with a minimal 64-bit Ubuntu Server image without a de
 For an existing installation, run `bash tools/lean.sh audit` first. Only on a dedicated headless host without cellular networking, desktop users or UDisks clients, run `sudo bash tools/lean.sh apply`. This masks enabled ModemManager, UDisks2 and MOTD news timer units and selects multi-user boot if graphical boot was selected. The device checks cannot identify all hardware. If setup refuses the profile after installing the application, resolve the conflict before applying the profile separately.
 
 Restore with `sudo bash tools/lean.sh restore` on the same machine. Keep /var/lib/axispi-lean until restored. No package purge, firewall change, SSH change, update suppression or reboot is performed. The profile does not uninstall a desktop. RAM use varies with concurrent camera decoders.
+
+## First-time setup on M1034-W
+
+Discovery checks unregistered M1034-W cameras for the legacy factory password page. Scanning alone does not configure a device. Verify the serial, enter the new root password twice, select the local power line frequency (60 Hz is preselected), and confirm. The legacy form sends the password over unencrypted HTTP. Use only an isolated wired setup network or use the camera's own HTTPS setup instead. AxisPi does not save this administrator password.
+
+After verified setup, scan again to add the camera and create its separate Viewer. If verification fails, check the camera directly before retrying. The password may already have been set. AxisPi skips frequency writes if the camera reports that frequency is already configured. Other models should complete initial setup in their own web interface.
