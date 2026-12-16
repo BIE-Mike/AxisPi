@@ -98,11 +98,14 @@ def listing(found,rows):
     if known and known!=a:continue
     if any(b!=a and b['ip']==ip for b in rows):continue
     body+=f'<option value="{a["ip"]}">'+('Update ' if known else 'Replace ')+esc(a['camera'])+' · '+a['ip']+'</option>'
-   body+='''</select></label><label>Name for new camera only<input name="name" maxlength="40"></label><p>Replacement keeps the slot name and rotation. Old credentials and reboot permissions are not transferred. History stays with the prior device.</p><label>axispi Viewer password (existing or new)<input type="password" name="password" required autocomplete="new-password"></label><fieldset><legend>New or reset camera</legend>
-<label><input type="checkbox" name="setup" value="yes">Automatically create axispi as Viewer if missing</label>
-<p>For setup, enter the current camera administrator login and choose a separate Viewer password above. Existing accounts are never reset. Admin credentials are used for this request only. Use a trusted wired network because the camera receives the new Viewer password over plain HTTP.</p>
+   body+='''</select></label><label>Name for new camera only<input name="name" maxlength="40"></label><p>Replacement keeps the slot name and rotation. Old credentials and reboot permissions are not transferred. History stays with the prior device.</p><fieldset><legend>Camera login</legend>
+<label><input type="radio" name="setup" value="auto" checked>Automatic setup</label>
+<p>Enter only the camera administrator password. AxisPi creates a missing axispi Viewer and saves a unique password locally. Existing accounts stay unchanged. Use an isolated wired network because the new Viewer password travels over HTTP.</p>
 <label>Administrator<input name="admin" value="root" autocomplete="off"></label>
-<label>Current administrator password<input name="adminpw" type="password" autocomplete="off"></label></fieldset>
+<label>Current administrator password<input name="adminpw" type="password" autocomplete="off"></label>
+<details><summary>Already have an axispi Viewer?</summary>
+<label><input type="radio" name="setup" value="manual">Use existing Viewer instead</label>
+<label>Existing Viewer password<input type="password" name="password" autocomplete="off"></label></details></fieldset>
 <label><input type="checkbox" required name="confirmed" value="yes">I checked the serial and selected the correct slot.</label><button>Verify video and adopt</button></form></details>'''
   body+='</article>'
  return body+'<a href="/cameras/discover">Scan again</a>'
@@ -170,12 +173,15 @@ def adopt(p):
  try:updated,new=plan(rows,r,p)
  except ValueError as e:return str(e)
  ip=new['ip'];pw=p.get('password','')
- if not pw or not matches(new):return 'Camera address changed or viewer password missing. Scan again.'
+ if not matches(new):return 'Camera identity changed. Scan again.'
+ auto=p.get('setup')=='auto'
+ if not auto and not pw:return 'Enter an existing Viewer password or select automatic setup.'
+ pending=key(new).with_suffix('.pending')
  created=False
- if p.get('setup')=='yes':
+ if auto or p.get('setup')=='yes':
   admin=(p.get('admin','').strip(),p.get('adminpw',''))
   if not all(admin):return 'Enter the current camera administrator login for setup.'
-  if pw==admin[1]:return 'Choose a separate Viewer password.'
+  if not auto and pw==admin[1]:return 'Choose a separate Viewer password.'
   role=viewer_status(ip,admin)
   if role not in ('existing','missing','elevated'):
    return {
@@ -186,18 +192,34 @@ def adopt(p):
     'protocol':'Could not process camera authentication or Users response.',
    }.get(role,'Camera returned an unrecognized user list. Check Users in camera setup.')+' No account changes sent.'
   if role=='elevated':return 'Existing axispi has elevated permissions. Check camera Users. No changes sent.'
+  if auto:
+   if role=='existing':
+    saved=key(new) if key(new).exists() else pending
+    if not saved.exists():return 'This camera already has an axispi account. Select Use existing Viewer instead. No changes sent.'
+    pw=json.loads(saved.read_text())[1]
+   else:
+    pw=secrets.token_hex(16)
+    pending.parent.mkdir(mode=0o700,exist_ok=True)
+    with os.fdopen(os.open(pending,os.O_WRONLY|os.O_CREAT|os.O_TRUNC|os.O_NOFOLLOW,0o600),'w') as out:
+     json.dump(['axispi',pw],out)
+     out.flush()
+     os.fsync(out.fileno())
   if role=='missing':
    if not matches(new):return 'Camera identity changed. Scan again.'
    try:
     add_viewer(ip,admin,pw)
     created=True
    except Exception:
+    if auto:return 'Creation unconfirmed. Retry automatic setup to check the saved Viewer login.'
     return 'Creation unconfirmed. Check camera Users before retrying with the same Viewer password.'
    if viewer_status(ip,admin)!='existing':return 'Creation reported but Viewer role unverified. Check camera Users.'
  try:result=verify_and_save(ip,pw,new,rows,updated)
  except Exception:
   result='Could not finish adoption. Check inventory before retrying.'
- if created and not result.startswith('Adopted '):
+ if result.startswith('Adopted '):
+  pending.unlink(missing_ok=True)
+ elif created:
+  if auto:return 'Viewer created and saved. Retry automatic setup. '+result
   return 'Viewer created. Retry with the same Viewer password. '+result
  return result
 

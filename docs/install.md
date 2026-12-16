@@ -25,7 +25,7 @@ The script installs dependencies, a local Node 22 runtime, Node-RED, the minute 
 
 ## Add the first camera
 
-On your **workstation**, run the exact SSH tunnel command printed at completion. Leave that terminal open. Open [Camera health](http://127.0.0.1:11880/cameras) and select **Scan for AXIS devices**. Check the serial and IP against the camera, choose **Add new camera**, enter a unique name and the axispi Viewer password. For a missing Viewer, choose a new unique password, check **Automatically create axispi as Viewer if missing**, and enter the current camera administrator login. Use a trusted wired network because the camera receives the new password over HTTP. Verify and adopt. Existing accounts are preserved. If video verification fails after creation, retry with the same Viewer password. Repeat for each unit.
+On your **workstation**, run the exact SSH tunnel command printed at completion. Leave that terminal open. Open [Camera health](http://127.0.0.1:11880/cameras) and select **Scan for AXIS devices**. Check the serial and IP against the camera, choose **Add new camera**, enter a unique name and use **Automatic setup** with the current camera administrator login. On an isolated wired network, AxisPi can create a missing Viewer with a unique generated password sent over HTTP. It saves the Viewer login privately on the Pi for retries. It never resets an existing account. For a preconfigured Viewer without a saved login, select **Use existing Viewer instead**. Verify and adopt. Repeat for each unit.
 
 If multicast discovery misses a camera, use this interactive command on the **Pi** while no one else is enrolling cameras. It asks for the address, name, hardware ID and hidden viewer password.
 

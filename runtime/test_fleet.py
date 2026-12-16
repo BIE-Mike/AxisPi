@@ -46,3 +46,18 @@ with patch.object(inv,'matches',return_value=True),patch.object(inv.u,'build_ope
  assert 'unrecognized' in inv.adopt(q)
  create.assert_not_called()
 print('PASS admin diagnostics and no writes on failure')
+with tempfile.TemporaryDirectory() as td:
+ path=Path(td)/r['mac']
+ auto=dict(q,setup='auto',password=q['adminpw'])
+ with patch.object(inv,'key',return_value=path),patch.object(inv,'matches',return_value=True),patch.object(inv,'viewer_status',side_effect=['existing','missing','existing','existing']),patch.object(inv,'add_viewer') as create,patch.object(inv,'verify_and_save',side_effect=['No frame','Adopted test']) as verify:
+  assert 'already has' in inv.adopt(auto)
+  create.assert_not_called()
+  assert 'Retry automatic' in inv.adopt(auto)
+  pw=create.call_args.args[2]
+  assert pw!=auto['adminpw'] and len(pw)==32
+  pending=path.with_suffix('.pending')
+  assert pending.stat().st_mode & 0o777==0o600
+  assert inv.adopt(auto).startswith('Adopted')
+  assert verify.call_args.args[1]==pw and not pending.exists()
+  create.assert_called_once()
+print('PASS automatic setup, private storage, existing account protection and retry')
