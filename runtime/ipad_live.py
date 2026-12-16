@@ -10,7 +10,7 @@ LAN=ipaddress.ip_network('192.0.2.0/24')
 def allowed(ip):
  return ipaddress.ip_address(ip) in LAN and neighbor(ip)==MAC
 def rows():
- return [r for r in fleet() if r['ip'] in ['192.0.2.'+str(i) for i in range(200,207)]]
+ return fleet()[:7]
 def pump(r,large,stop,latest,i):
  garage=r['ip']=='192.0.2.201' and r['mac']=='020000000011'
  delay=1 if garage else 4

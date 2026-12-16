@@ -10,3 +10,26 @@ jobs:
         with:
           persist-credentials: false
       - run: ./test.sh
+  fresh-install:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install on disposable Linux runner
+        run: |
+          sudo ip link add axisdemo type dummy
+          sudo ip addr add 10.83.29.10/24 dev axisdemo
+          sudo ip link set axisdemo up
+          ./install.sh --check
+          printf '10.83.29.10\n02AA00000009\nINSTALL\n' | ./install.sh > "$RUNNER_TEMP/install.log" || {
+            grep -v PIN "$RUNNER_TEMP/install.log" | tail -30
+            sudo journalctl -u axis-nodered -u axis-inventory -u axis-ipad -n 30
+            exit 1
+          }
+          curl -fsS http://127.0.0.1:1880/cameras | grep -q 'AXIS camera health'
+          sudo test -s /run/axis-performance/index.html
+          test "$(curl -ks -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/)" = 403
+          if ./install.sh --check; then exit 1; fi

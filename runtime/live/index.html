@@ -54,7 +54,7 @@ body.wall:not(.zoom){grid-template-columns:repeat(2,minmax(0,1fr));grid-template
 @media(orientation:portrait){.miniActions{justify-content:flex-start}#health .miniActions button{min-height:38px}}
 </style>
 <header><h1>AxisPi <span>Live</span></h1><small>HOME WI-FI</small><button id=back hidden>All cameras</button></header>
-<form hidden><small>PRIVATE VIEWER</small><h2>Pair this iPad</h2><p>Enter the eight-digit code shown on your Mac. Use the same Safari profile each time.</p><input aria-label="Pairing code" type=password inputmode=numeric maxlength=8 required autocomplete=off><button>Pair and watch</button><p id=err></p></form>
+<form hidden><small>PRIVATE VIEWER</small><h2>Pair this iPad</h2><p>Enter the eight-digit code shown during setup. Use the same Safari profile each time.</p><input aria-label="Pairing code" type=password inputmode=numeric maxlength=8 required autocomplete=off><button>Pair and watch</button><p id=err></p></form>
 <main></main><aside id="health"><strong>AXIS camera health</strong><div id="summary" aria-live="polite">Checking…</div><div id="checks"></div><div id="tip" hidden></div><div class="miniActions"><button class="arrange">Arrange</button><button id="miniPause">Pause</button></div></aside><footer><span id=statusText>Connecting…</span><div id="actions"><button class="arrange">Arrange</button><button id=pause hidden>Pause</button></div></footer>
 <script>
 const $=s=>document.querySelector(s),grid=$('main'),form=$('form'),back=$('#back'),pause=$('#pause'),statusText=$('#statusText')

@@ -37,6 +37,7 @@ def plan(rows,r,p):
  if any(a['ip']!=slot and (a['mac']==m or a['ip']==ip) for a in rows):raise ValueError('Already registered. Scan again.')
  new=dict(mac=m,ip=ip,added=True,flip=False)
  if slot=='new':
+  if len(rows)>=7 and (db.parent/'installer').exists():raise ValueError('Seven cameras already registered.')
   name=p.get('name','').strip()
   if not 1<=len(name)<=40 or not name.isprintable() or any(a['camera'].casefold()==name.casefold() for a in rows):raise ValueError('Provide a unique name for the new camera.')
   new['camera']=name
