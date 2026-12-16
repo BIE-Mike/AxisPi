@@ -6,7 +6,7 @@ def frame(ip,login):
  import av
  av.logging.set_level(av.logging.PANIC)
  url='rtsp://' + ':'.join(quote(s,safe='') for s in login)+'@'+ip+'/axis-media/media.amp'
- if ip=='192.0.2.201':
+ if ip=='192.0.2.201' and not (root.parent/'data/installer').exists():
   url+='?resolution=640x360&fps=5&audio=0'
  with av.open(url,options={'rtsp_transport':'tcp'},timeout=(6,8)) as stream:
   try:image=next(stream.decode(video=0)).to_image()

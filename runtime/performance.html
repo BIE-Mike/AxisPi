@@ -9,6 +9,7 @@
 <p>Times shown in local time. Packet loss measures five ICMP pings per minute from AxisPi. Hardware readings come from the Mac every three minutes. Wi-Fi reconnects use increases in the camera’s retained connection log. Log rotation and missed samples can undercount them. Gaps indicate missing readings.</p>
 <script type="application/json" id="samples">DATA_HERE</script><script>
 const [now,cams]=JSON.parse(document.getElementById('samples').textContent);
+if(!cams.length){document.body.textContent='Add a camera on the health dashboard and wait one minute.';}else{
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search),clock=t=>new Date(t*1000).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 let hours=[1,6,24].includes(+q.get('hours'))?+q.get('hours'):24,selected=null,plots=[];
 for(const c of cams)$('cam').add(new Option(c.name,c.ip));
@@ -63,4 +64,5 @@ if(!$('events').children.length)$('events').textContent='No recorded events in t
 draw()}
 function draw(){$('cursor').textContent=selected==null?'Latest readings · Touch or hover to compare a time across graphs':clock(selected)+' · nearest readings';plots.forEach(f=>f())}
 window.onresize=draw;render();setTimeout(()=>location.reload(),60000)
+}
 </script></html>

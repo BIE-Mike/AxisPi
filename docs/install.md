@@ -1,0 +1,44 @@
+# First install on a Raspberry Pi
+
+Use a fresh **64-bit Raspberry Pi OS (Debian) or Ubuntu Server** with systemd, SSH, internet access, a normal account with sudo and a stable Pi address. Use an account name other than axispi. That name is reserved for the service. This is a fresh-install preview. Linux tests target x86-64 and ARM64. Physical Pi and Safari pairing still need field validation.
+
+## Before starting
+
+- Use one to seven compatible AXIS cameras on the Pi's directly connected private IPv4 /24 LAN. Each needs a stable address. A routed VLAN between the controller and cameras prevents the hardware address check.
+- On each camera, create a **Viewer** account named **axispi** with its own password. Check VAPIX HTTP Digest on port 80 and RTSP on 554. The reference hardware is the M1034-W. HTTPS-only cameras and other camera brands are outside this version.
+- For the optional viewer, record the iPad's Wi-Fi address for this network. Use a stable private address. Restrict TCP 8443 to that client on the local firewall. Never forward it from the internet.
+
+## On the Pi
+
+Install Git if needed with `sudo apt update && sudo apt install -y git`. Review the checkout before installing.
+
+```sh
+git clone https://github.com/BIE-Mike/AxisPi.git
+cd AxisPi
+./install.sh --check
+./install.sh
+```
+
+The first command inside AxisPi checks the host without making changes. Select the Pi's LAN address from the displayed list. Enter the optional iPad MAC, or press Return for monitoring only. Type INSTALL to approve. Sudo asks for your **Pi login** password when required. No camera administrator password is needed.
+
+The script installs dependencies, a local Node 22 runtime, Node-RED, the minute health check, inventory service and 24-hour sampler under /home/axispi/axis-runtime. The viewer is optional. Camera reboot permissions, the privileged dashboard restart guard, workstation SSH collection and the site-specific cloning workflow remain unconfigured.
+
+## Add the first camera
+
+On your **workstation**, run the exact SSH tunnel command printed at completion. Leave that terminal open. Open [Camera health](http://127.0.0.1:11880/cameras) and select **Scan for AXIS devices**. Check the serial and IP against the camera, choose **Add new camera**, enter a unique name and its existing axispi viewer password, then verify and adopt. Repeat for each unit.
+
+If multicast discovery misses a camera, use this interactive command on the **Pi** while no one else is enrolling cameras. It asks for the address, name, hardware ID and hidden viewer password.
+
+```sh
+sudo -u axispi /usr/bin/python3 /home/axispi/axis-runtime/enroll.py
+```
+
+Allow two polling cycles. Look for a decoded frame and a fresh timestamp. Ping history fills over time. Optional temperature and radio metrics require separate SSH collection. See [field notes](field-notes.md).
+
+## Pair the optional viewer
+
+After enrolling cameras, open the printed HTTPS address on the iPad. Keep the PIN private. The generated certificate is self-signed for the selected IP and lasts 365 days. Verify its SHA-256 fingerprint against the installer output over a trusted channel before pairing. If your browser cannot verify it, install a trusted certificate for that address in live/server.crt and live/server.key and restart axis-ipad. Do not bypass an unknown certificate warning. The first successful pairing consumes the eight-digit PIN. Refresh after adding cameras.
+
+## If setup stops
+
+Check `sudo systemctl status axis-nodered axis-inventory axis-performance.timer` and `sudo journalctl -u axis-nodered -u axis-inventory -u axis-performance -n 60`. Check axis-ipad separately if selected. Redact diagnostics before sharing. The installer refuses existing accounts, installations or conflicting units. It does not upgrade or roll back a partially installed host. Preserve the deployment directory and diagnose the failed unit before retrying. Do not remove a working system to rerun setup.

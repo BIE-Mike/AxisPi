@@ -12,7 +12,11 @@ jobs:
       - run: ./test.sh
   fresh-install:
     if: github.event_name == 'push'
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +34,7 @@ jobs:
             exit 1
           }
           curl -fsS http://127.0.0.1:1880/cameras | grep -q 'AXIS camera health'
+          curl -fsS --max-time 35 http://127.0.0.1:1880/cameras/discover | grep -q 'AXIS discovery'
           sudo test -s /run/axis-performance/index.html
           test "$(curl -ks -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/)" = 403
           if ./install.sh --check; then exit 1; fi

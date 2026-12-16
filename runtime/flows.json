@@ -431,6 +431,6 @@
     ],
     "name": "Graph response",
     "outputs": 1,
-    "func": "msg.headers={'Cache-Control':'no-store','Content-Type':'text/html; charset=utf-8','Content-Security-Policy':\"default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-mmpBtERQUBrQkOq4RRQd+Jh9jBb8oEalubF0/OTu1P8='; frame-ancestors 'none'; base-uri 'none'\"};if(msg.error||!msg.payload){msg.statusCode=503;msg.payload='Waiting for performance sampler. Refresh in one minute.'}return msg;"
+    "func": "msg.headers={'Cache-Control':'no-store','Content-Type':'text/html; charset=utf-8','Content-Security-Policy':\"default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-t9FVg4tZR8ThFZeWmWPeKKAIQhzyqnIkxbmoO+jnU+Q='; frame-ancestors 'none'; base-uri 'none'\"};if(msg.error||!msg.payload){msg.statusCode=503;msg.payload='Waiting for performance sampler. Refresh in one minute.'}return msg;"
   }
 ]

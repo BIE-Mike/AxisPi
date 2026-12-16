@@ -1,12 +1,25 @@
 # AxisPi
 
-A Raspberry Pi health dashboard and local iPad viewer for seven AXIS M1034-W cameras. Built to answer a practical question when a feed disappears — can the camera still deliver a fresh frame?
+A Raspberry Pi health dashboard and local iPad viewer for up to seven AXIS M1034-W cameras. Built to answer a practical question when a feed disappears — can the camera still deliver a fresh frame?
 
 The controller checks HTTP and RTSP, compares the local neighbor entry with inventory, authenticates to VAPIX and decodes video. A separate viewer streams JPEG frames to Safari. You can keep all seven feeds, the health panel and controls on one screen, rearrange tiles and tap one for a larger view.
 
-## Start here
+## Fresh Pi installer
 
-- [Deployment](docs/setup.md) covers the Pi, Node-RED, viewer pairing and optional SSH diagnostics.
+See the [step-by-step installation and camera setup](docs/install.md) for requirements, viewer pairing and troubleshooting. Start on a fresh 64-bit Pi with a normal sudo-capable login.
+
+```sh
+git clone https://github.com/BIE-Mike/AxisPi.git
+cd AxisPi
+./install.sh --check
+./install.sh
+```
+
+Use discovery or manual enrollment with existing camera addresses. The installer starts empty. It does not change camera settings.
+
+## Project resources
+
+- [Legacy seven-slot deployment](docs/setup.md) covers the Pi, Node-RED, viewer pairing and optional SSH diagnostics.
 - [Field notes](docs/field-notes.md) explains design decisions, troubleshooting and image tuning.
 - [Security and reporting](SECURITY.md) describes which information to keep private.
 
@@ -22,6 +35,6 @@ Run `./test.sh` on macOS or Linux with Python 3.11+ and Node.js 22. The tests us
 | 24-hour graphs | [sampler](runtime/performance.py), [graph template](runtime/performance.html), [telemetry](runtime/telemetry.py) |
 | Device discovery and replacement | [inventory](runtime/inventory.py), [preview and apply](runtime/provision.py) |
 
-This initial source release reflects one installation using legacy 5.51-series firmware. The renderer assumes a private /24, slots .200–.206 and direct layer-2 connectivity. The second slot uses a lighter stream. Additional inventory entries do not extend the seven-tile viewer automatically. The replacement wizard is a site-specific example with a synthetic spare ID. Review it before adapting. No camera configuration, images, session material or production database is needed to run tests.
+This initial source release reflects one installation using legacy 5.51-series firmware. The separate legacy renderer assumes a private /24, slots .200–.206 and direct layer-2 connectivity. The second slot uses a lighter stream. Additional inventory entries do not extend the seven-tile viewer automatically. The replacement wizard is a site-specific example with a synthetic spare ID. Review it before adapting. No camera configuration, images, session material or production database is needed to run tests.
 
 Independent project. No affiliation with Axis Communications.
