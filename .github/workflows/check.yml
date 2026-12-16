@@ -38,3 +38,7 @@ jobs:
           sudo test -s /run/axis-performance/index.html
           test "$(curl -ks -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/)" = 403
           if ./install.sh --check; then exit 1; fi
+          sudo bash tools/lean.sh apply
+          test "$(systemctl get-default)" = multi-user.target
+          sudo bash tools/lean.sh restore
+          sudo test ! -d /var/lib/axispi-lean

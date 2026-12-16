@@ -5,8 +5,8 @@ cd "$(dirname "$0")"
 base=/home/axispi/axis-runtime
 units=(axis-nodered.service axis-inventory.service axis-performance.service axis-performance.timer axis-ipad.service)
 fail(){ echo "AxisPi: $*" >&2; exit 1; }
-[[ ${1:-} != --help ]] || { echo 'Usage: ./install.sh [--check]  (fresh 64-bit Debian/Ubuntu Pi, normal login with sudo)'; exit 0; }
-[[ $# == 0 || ( $# == 1 && $1 == --check ) ]] || fail 'Unknown option'
+[[ ${1:-} != --help ]] || { echo 'Usage: ./install.sh [--check|--lean]  (fresh 64-bit Debian/Ubuntu Pi, normal login with sudo)'; exit 0; }
+[[ $# == 0 || ( $# == 1 && ( $1 == --check || $1 == --lean ) ) ]] || fail 'Unknown option'
 [[ $EUID != 0 ]] || fail 'Run as your normal login. The installer requests sudo when needed.'
 [[ -d /run/systemd/system && -f /etc/debian_version ]] || fail 'Requires Debian or Ubuntu with systemd'
 case "$(uname -m)" in
@@ -38,13 +38,16 @@ if [[ -n $tablet ]]; then
  [[ -z $(ss -Hlt 'sport = :8443') ]] || fail 'Viewer port in use'
 fi
 echo 'Installs system packages, creates axispi, and starts local monitoring. No camera settings are written.'
+if [[ ${1:-} == --lean ]]; then
+ echo 'Dedicated headless mode disables cellular modem management, UDisks and login news. No desktop boot.'
+fi
 read -rp 'Type INSTALL to proceed: ' yes
 [[ $yes == INSTALL ]] || fail 'Cancelled'
 sudo -v
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends python3-av python3-pil avahi-daemon avahi-utils iputils-ping openssl ca-certificates curl
 /usr/bin/python3 -c 'import av, PIL'
-if ! command -v npm >/dev/null; then sudo apt-get install -y npm; fi
+if ! command -v npm >/dev/null; then sudo apt-get install -y --no-install-recommends npm; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 umask 077
@@ -93,5 +96,8 @@ if [[ -n $tablet ]]; then
  echo "Viewer https://$addr:8443 — verify certificate before pairing"
  openssl x509 -in "$tmp/site/live/server.crt" -noout -fingerprint -sha256
  echo "Private one-time PIN: $(cat "$tmp/site/live/pin")"
+fi
+if [[ ${1:-} == --lean ]]; then
+ sudo bash tools/lean.sh apply
 fi
 echo '=== COMPLETE ==='

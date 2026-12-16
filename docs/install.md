@@ -42,3 +42,11 @@ After enrolling cameras, open the printed HTTPS address on the iPad. Keep the PI
 ## If setup stops
 
 Check `sudo systemctl status axis-nodered axis-inventory axis-performance.timer` and `sudo journalctl -u axis-nodered -u axis-inventory -u axis-performance -n 60`. Check axis-ipad separately if selected. Redact diagnostics before sharing. The installer refuses existing accounts, installations or conflicting units. It does not upgrade or roll back a partially installed host. Preserve the deployment directory and diagnose the failed unit before retrying. Do not remove a working system to rerun setup.
+
+## Optional lean profile
+
+For a dedicated Pi, start with a minimal 64-bit Ubuntu Server image without a desktop. Use `./install.sh --lean` in place of the regular install command. The profile is applied after the application checks. The standard installer leaves system service policy alone.
+
+For an existing installation, run `bash tools/lean.sh audit` first. Only on a dedicated headless host without cellular networking, desktop users or UDisks clients, run `sudo bash tools/lean.sh apply`. This masks enabled ModemManager, UDisks2 and MOTD news timer units and selects multi-user boot if graphical boot was selected. The device checks cannot identify all hardware. If setup refuses the profile after installing the application, resolve the conflict before applying the profile separately.
+
+Restore with `sudo bash tools/lean.sh restore` on the same machine. Keep /var/lib/axispi-lean until restored. No package purge, firewall change, SSH change, update suppression or reboot is performed. The profile does not uninstall a desktop. RAM use varies with concurrent camera decoders.

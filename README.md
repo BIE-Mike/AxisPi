@@ -15,6 +15,8 @@ cd AxisPi
 ./install.sh
 ```
 
+For a dedicated headless Pi, see the [optional lean profile](docs/install.md#optional-lean-profile) before running `./install.sh --lean`.
+
 Use discovery or manual enrollment with existing camera addresses. The installer starts empty. It does not change camera settings.
 
 ## Project resources
