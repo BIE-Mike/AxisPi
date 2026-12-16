@@ -1,0 +1,12 @@
+[Unit]
+Description=Check AXIS dashboard heartbeat
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/lib/axis-monitor-guard.py
+RuntimeDirectory=axis-monitor-guard
+RuntimeDirectoryPreserve=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=true
+PrivateTmp=true
+TimeoutStartSec=45

@@ -1,0 +1,11 @@
+[Unit]
+Description=AXIS local performance sampling
+[Service]
+Type=oneshot
+User=axispi
+WorkingDirectory=/home/axispi/axis-runtime
+RuntimeDirectory=axis-performance
+RuntimeDirectoryPreserve=yes
+UMask=0077
+ExecStart=/usr/bin/python3 -B performance.py
+TimeoutStartSec=25

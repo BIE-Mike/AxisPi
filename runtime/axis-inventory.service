@@ -1,0 +1,18 @@
+[Unit]
+Description=Local AXIS discovery and verified adoption
+After=avahi-daemon.service
+[Service]
+User=axispi
+WorkingDirectory=/home/axispi/axis-runtime
+ExecStart=/usr/bin/python3 /home/axispi/axis-runtime/inventory.py
+Restart=on-failure
+RestartSec=10
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/axispi/axis-runtime/data
+InaccessiblePaths=/home/axispi/.ssh /home/axispi/axis-runtime/private
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+[Install]
+WantedBy=multi-user.target

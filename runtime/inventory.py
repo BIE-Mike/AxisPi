@@ -1,0 +1,87 @@
+import provision
+from fleet import *
+from http.server import BaseHTTPRequestHandler,HTTPServer
+from html import escape as esc
+import secrets,urllib.request as u,urllib.error
+from vapix_test import NoRedirect
+from viewer import frame
+token=secrets.token_urlsafe()
+cache={}
+def page(body):
+ return """<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>AXIS discovery</title><style>body{max-width:870px;margin:5vh auto;padding:16px;background:#10212b;color:#eef5fa;font:16px/1.5 system-ui}article{background:#1b3442;padding:18px;margin:12px 0;border-radius:12px}input,select,button{padding:10px;border-radius:5px;border:none;font:inherit;margin:6px;max-width:90%}button{background:#aee8ef;cursor:pointer}small,summary,a{color:#92dfdb}label{display:block;margin-top:10px}h2{font-size:19px;margin:0}</style><a href="/cameras">← Camera dashboard</a><h1>AXIS discovery</h1>"""+body
+def form(action):
+ return f'<form method="post" action="/cameras/discover" autocomplete="off"><input type="hidden" name="ticket" value="{token}"><input type="hidden" name="op" value="{action}">'
+def listing(found,rows):
+ body=f'<p>{len(found)} unique devices advertised · {len(rows)} registered slots</p><p>Check the serial number on the camera before adopting. Only the dashboard inventory changes. Camera IP addresses and NICE settings stay unchanged.</p>'
+ for m,r in sorted(found.items(),key=lambda x:x[0] in [a['mac'] for a in rows]):
+  known=next((a for a in rows if a['mac']==m),None)
+  ip=r['ip']
+  body+=f'<article><h2>{esc(r["name"])}</h2><small>{esc(ip)} · {esc(m)}</small>'
+  if m==provision.serial and ip==provision.target and r['ok'] and not known and any(x['ip']==provision.final and not x['mac'] for x in rows):
+   body+='<details open id="slot-7"><summary>Clone and replace Camera 7 · preview first</summary>'+provision.start(rows,form)+'</details>'
+  if known and known['ip']==ip:body+='<p>Registered · '+esc(known['camera'])+'</p>'
+  elif not r['ok']:body+='<p>Address or identity unverified. Check LAN connectivity and HTTP availability.</p>'
+  else:
+   body+='<details><summary>'+('Update address' if known else 'Inventory only · requires existing viewer and keeps current IP' if m==provision.serial else 'Unassigned · Review adoption')+'</summary>'+form('adopt')+f'<input type="hidden" name="mac" value="{m}"><input type="hidden" name="ip" value="{ip}"><label>Assignment<select name="slot" required><option value="">Choose an action</option>'
+   if not known and not any(a['ip']==ip for a in rows):body+='<option value="new">Add new camera</option>'
+   for a in rows:
+    if known and known!=a:continue
+    if any(b!=a and b['ip']==ip for b in rows):continue
+    body+=f'<option value="{a["ip"]}">'+('Update ' if known else 'Replace ')+esc(a['camera'])+' · '+a['ip']+'</option>'
+   body+='''</select></label><label>Name for new camera only<input name="name" maxlength="40"></label><p>Replacement keeps the slot name and rotation. Old credentials and reboot permissions are not transferred. History stays with the prior device.</p><label>Existing axispi viewer password<input type="password" name="password" required autocomplete="new-password"></label><label><input type="checkbox" required name="confirmed" value="yes">I checked the serial and selected the correct slot.</label><button>Verify video and adopt</button></form></details>'''
+  body+='</article>'
+ return body+'<a href="/cameras/discover">Scan again</a>'
+def plan(rows,r,p):
+ m=r['mac'];ip=r['ip'];slot=p.get('slot')
+ if not r['ok'] or ip!=p.get('ip') or not local(ip):raise ValueError('Scan again to verify this address.')
+ if any(a['ip']!=slot and (a['mac']==m or a['ip']==ip) for a in rows):raise ValueError('Already registered. Scan again.')
+ new=dict(mac=m,ip=ip,added=True,flip=False)
+ if slot=='new':
+  name=p.get('name','').strip()
+  if not 1<=len(name)<=40 or not name.isprintable() or any(a['camera'].casefold()==name.casefold() for a in rows):raise ValueError('Provide a unique name for the new camera.')
+  new['camera']=name
+  return rows+[new],new
+ old=next((a for a in rows if a['ip']==slot),None)
+ if not old:raise ValueError('Choose a valid slot.')
+ new.update(camera=old['camera'],flip=old['flip'])
+ return [new if a==old else a for a in rows],new
+def adopt(p):
+ global token
+ if p.get('ticket')!=token or p.get('confirmed')!='yes':return 'Expired or unconfirmed request. Scan again.'
+ r=cache.get(p.get('mac'))
+ if not r:return 'Scan again.'
+ rows=fleet()
+ try:updated,new=plan(rows,r,p)
+ except ValueError as e:return str(e)
+ ip=new['ip'];pw=p.get('password','')
+ if not pw or not matches(new):return 'Camera address changed or viewer password missing. Scan again.'
+ login=['axispi',pw]
+ url='http://'+ip+'/axis-cgi/param.cgi?action=list&group=Brand,Properties.Firmware'
+ mgr=u.HTTPPasswordMgrWithDefaultRealm();mgr.add_password(None,url,*login)
+ try:
+  op=u.build_opener(u.ProxyHandler({}),NoRedirect(),u.HTTPDigestAuthHandler(mgr))
+  with op.open(url,timeout=4) as res:b=res.read(8192)
+  if b'root.Brand.Brand=AXIS' not in b or b'root.Brand.ProdNbr=' not in b:return 'Unable to verify AXIS model.'
+  if not frame(ip,login) or not matches(new):return 'Unverified camera.'
+ except Exception:return 'Viewer login or live video verification failed. Check the axispi account on this device. No changes saved.'
+ key(new).parent.mkdir(mode=0o700,exist_ok=True)
+ tmp=key(new).with_suffix('.tmp');tmp.write_text(json.dumps(login));tmp.replace(key(new))
+ db.with_name('previous-'+str(time.time_ns())+'.json').write_text(json.dumps(rows))
+ save(updated);token=secrets.token_urlsafe()
+ return 'Adopted '+new['camera']+' at '+ip+'. Allow one monitoring cycle for the dashboard to update.'
+class Handler(BaseHTTPRequestHandler):
+ def do_POST(self):
+  global cache
+  try:
+   p=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+   if p['op']=='scan':
+    cache=scan();body=listing(cache,fleet())
+   elif p.get('op') in ('preview','apply') and p.get('ticket')==token:
+    body=provision.workflow(p,form)
+   else:body='<article>'+esc(adopt(p))+'</article><a href="/cameras/discover">Scan again</a>'
+  except Exception:body='Discovery unavailable. Please try again.'
+  data=page(body).encode()
+  self.send_response(200);self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+if __name__=='__main__':
+ os.umask(0o077)
+ HTTPServer(('127.0.0.1',18792),Handler).serve_forever()

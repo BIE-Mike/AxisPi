@@ -1,0 +1,8 @@
+[Unit]
+Description=AXIS minute performance history
+[Timer]
+OnBootSec=30
+OnCalendar=*-*-* *:*:30
+AccuracySec=1s
+[Install]
+WantedBy=timers.target

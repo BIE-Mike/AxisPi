@@ -1,0 +1,167 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>AxisPi Live</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091318;color:#edf7fa;font:16px -apple-system,system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin:0 0 18px}h1{font-size:24px;letter-spacing:-1px;margin:0}h1 span,small{color:#65e3c0}small{font-weight:650;letter-spacing:2px;font-size:11px}button,input{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:#1b323b;color:inherit;cursor:pointer}button:active{opacity:.75}main{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}button.cam{position:relative;overflow:hidden;aspect-ratio:16/9;width:100%;padding:0;background:#14242b;box-shadow:inset 0 0 0 1px #ffffff16}img{display:block;width:100%;height:100%;object-fit:contain}img:not([src]){visibility:hidden}.flip{transform:rotate(180deg)}section{position:absolute;bottom:0;left:0;right:0;padding:30px 12px 11px;background:linear-gradient(transparent,#000c);font-size:15px;font-weight:600}i{font-style:normal;color:#ffce8c;font-size:12px}.ok i{color:#75ffcf}.ok i:before{content:'● '}.focus{display:block}.focus .cam{height:calc(100vh - 148px);height:calc(100dvh - 148px);background:black}footer{color:#9db3bb;font-size:14px;margin-top:16px}form{max-width:364px;margin:14vh auto;background:#12242c;border-radius:18px;padding:26px}form p{line-height:1.5;color:#b6cdd5}form input,form button{width:100%;margin:6px 0}form button{background:#6de6c3;color:#09261e;font-weight:650}input{font-size:22px;letter-spacing:4px}[hidden]{display:none!important}@media(orientation:portrait){main{grid-template-columns:1fr 1fr}}@media(max-width:600px){main{grid-template-columns:1fr}}@media(orientation:landscape) and (min-aspect-ratio:3/2){main{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:601px){main{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}main:not(.focus) section{font-size:17px}}
+
+body.wall{height:100vh;height:100dvh;overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));display:grid;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+.wall main{display:contents}
+.wall button.cam{height:100%;min-height:0;min-width:0;aspect-ratio:auto;border-radius:7px;background:#050b0f}
+.wall header,.wall footer{margin:0;flex-direction:column;justify-content:center;gap:8px;text-align:center;min-height:0}
+.wall header{grid-area:3/1/4/2}
+.wall footer{grid-area:3/3/4/4}
+.wall main:not(.focus) section{font-size:clamp(12px,1.45vw,17px);padding:19px 9px 7px;gap:3px}
+.wall i{font-size:11px}
+.wall.zoom{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 44px}
+.wall.zoom header{display:none}
+.wall.zoom footer{grid-area:2/1/3/2;flex-direction:row;justify-content:space-between;padding:0 8px}
+.wall.zoom footer button{padding:9px 16px}
+@media(orientation:portrait){
+body.wall:not(.zoom){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
+.wall:not(.zoom) header{display:none}
+.wall:not(.zoom) footer{grid-area:4/2/5/3}
+}
+@media(max-height:480px){.wall header small,.wall:not(.zoom) footer span{display:none}.wall h1{font-size:17px}}
+
+#health{display:none}
+.wall:not(.zoom) #health{display:flex;grid-area:3/1/4/2;min-height:0;min-width:0;flex-direction:column;justify-content:center;gap:6px;padding:6px 10px;background:#13272f;border-radius:7px;container-type:size}
+.wall:not(.zoom) header{display:none}
+#health strong{font-size:clamp(12px,10cqh,20px);letter-spacing:-.3px}
+#summary{font-size:clamp(11px,8cqh,16px);color:#70f2cc}
+#checks{display:grid;grid-template-columns:1fr 1fr;gap:2cqh 4px;font-size:clamp(10px,7cqh,15px)}
+#checks div{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#checks div:before{content:'●';color:#65e3c0;margin-right:5px}
+#checks .warn:before,#health .warn{color:#ffba75}
+#health button{display:none}
+@container (max-height:135px){#checks{display:none}}
+@media(orientation:portrait){
+.wall:not(.zoom) #health{grid-area:4/2/5/3}
+.wall:not(.zoom) footer{display:none}
+#health button{display:block;padding:5px 10px;font-size:13px;align-self:flex-start}
+#health{gap:3px!important}
+}
+#checks div.warn{grid-column:1/-1}
+#checks:has(div.warn) {gap:1cqh 4px}
+#checks:has(div.warn) div.warn ~ div.warn{grid-column:auto}
+#actions,.miniActions{display:flex;gap:8px;justify-content:center}
+#actions{display:none}.wall #actions{display:flex}
+.zoom .arrange,.editing #checks,.editing #pause,.editing #miniPause{display:none!important}
+.editing .arrange{background:#65e3c0;color:#09261e;font-weight:650}
+.wall .cam.chosen{outline:4px solid #65e3c0;outline-offset:-5px}
+.chosen:after{content:'Selected';position:absolute;top:9px;left:9px;background:#65e3c0;color:#09261e;padding:5px 10px;border-radius:6px;font-weight:650}
+#tip{font-size:14px;color:#abefdb;line-height:1.35}
+@media(orientation:landscape){.miniActions,#tip{display:none}}
+@media(orientation:portrait){.miniActions{justify-content:flex-start}#health .miniActions button{min-height:38px}}
+</style>
+<header><h1>AxisPi <span>Live</span></h1><small>HOME WI-FI</small><button id=back hidden>All cameras</button></header>
+<form hidden><small>PRIVATE VIEWER</small><h2>Pair this iPad</h2><p>Enter the eight-digit code shown on your Mac. Use the same Safari profile each time.</p><input aria-label="Pairing code" type=password inputmode=numeric maxlength=8 required autocomplete=off><button>Pair and watch</button><p id=err></p></form>
+<main></main><aside id="health"><strong>AXIS camera health</strong><div id="summary" aria-live="polite">Checking…</div><div id="checks"></div><div id="tip" hidden></div><div class="miniActions"><button class="arrange">Arrange</button><button id="miniPause">Pause</button></div></aside><footer><span id=statusText>Connecting…</span><div id="actions"><button class="arrange">Arrange</button><button id=pause hidden>Pause</button></div></footer>
+<script>
+const $=s=>document.querySelector(s),grid=$('main'),form=$('form'),back=$('#back'),pause=$('#pause'),statusText=$('#statusText')
+let tiles=[],mode='all',paused=false,ctrl,gen=0,timer
+
+const summary=$('#summary'),checks=$('#checks')
+async function health(){
+ if(!tiles.length||document.hidden)return
+ try{
+ const response=await fetch('/health',{cache:'no-store'})
+ if(!response.ok)throw Error()
+ const h=await response.json(),cams=h.cameras,n=cams.filter(c=>c[1]).length
+ summary.className=h.stale||n!==cams.length?'warn':''
+ summary.textContent=(h.stale?'Watchdog delayed':n+' of '+cams.length+' healthy')+' · '+h.checked
+ checks.replaceChildren()
+ for(const [name,ok,state] of cams){
+ const item=document.createElement('div')
+ item.className=ok&&!h.stale?'':'warn'
+ item.textContent=name+(ok||h.stale?'':' · '+state)
+ checks.append(item);if(!ok&&!h.stale)checks.prepend(item)
+ }
+ }catch{checks.replaceChildren();summary.className='warn';summary.textContent='Monitor unavailable'}
+}
+$('#miniPause').onclick=()=>pause.click()
+setInterval(health,15000)
+document.addEventListener('visibilitychange',health)
+
+
+const orderKey='axispi-order-v1'
+let editing=false,chosen=null,order=[]
+function renderOrder(){
+ for(const name of order)grid.append(tiles.find(t=>t.name===name).b)
+}
+function restoreOrder(){
+ const names=tiles.map(t=>t.name)
+ let saved=[]
+ try{const a=JSON.parse(localStorage.getItem(orderKey));if(Array.isArray(a))saved=a}catch{}
+ order=[...new Set([...saved.filter(n=>names.includes(n)),...names])]
+ renderOrder()
+}
+function hint(){
+ const msg=chosen===null?'Tap a camera to move':'Tap another camera to swap'
+ $('#tip').hidden=!editing
+ $('#tip').textContent=msg
+ if(editing)statusText.textContent=msg
+ tiles.forEach(t=>t.b.classList.toggle('chosen',chosen===t.name))
+}
+function pick(name){
+ if(chosen===null)chosen=name
+ else{
+ const a=order.indexOf(chosen),b=order.indexOf(name)
+ ;[order[a],order[b]]=[order[b],order[a]]
+ chosen=null;renderOrder()
+ }
+ hint()
+}
+function toggleArrange(){
+ if(editing){try{localStorage.setItem(orderKey,JSON.stringify(order))}catch{alert('Safari could not save this layout. It will last until reload.')}}
+ editing=!editing;chosen=null
+ document.body.classList.toggle('editing',editing)
+ document.querySelectorAll('.arrange').forEach(b=>b.textContent=editing?'Done':'Arrange')
+ if(!editing)statusText.textContent=paused?'Paused':'Tap to enlarge'
+ hint()
+}
+document.querySelectorAll('.arrange').forEach(b=>b.onclick=toggleArrange)
+
+form.onsubmit=async e=>{e.preventDefault();try{let r=await fetch('/pair',{method:'POST',body:$('input').value});$('input').value='';if(r.ok)return init();$('#err').textContent='Check the code or request a new one.'}catch{$('#err').textContent='Connection lost. Try again.'}}
+async function init(){
+ let r=await fetch('/list')
+ if(r.status===401){form.hidden=false;statusText.textContent='';return}
+ if(!r.ok){statusText.textContent='Check home Wi-Fi and reload.';return}
+ form.hidden=true;pause.hidden=false;document.body.classList.add('wall')
+ for(let [name,flip] of await r.json()){
+ let b=document.createElement('button');b.className='cam';b.innerHTML='<img alt=""><section><span></span><i>Connecting</i></section>';b.querySelector('span').textContent=name
+ let img=b.querySelector('img');if(flip)img.className='flip'
+ let i=tiles.length;b.onclick=()=>{if(editing)return pick(name);mode=mode==='all'?String(i):'all';paused=false;start()}
+ tiles.push({name,b,img,label:b.querySelector('i'),last:0});grid.append(b)
+ }restoreOrder();start();health()
+}
+function start(){
+ const g=++gen;clearTimeout(timer);if(ctrl)ctrl.abort()
+ document.body.classList.toggle('zoom',mode!=='all');grid.className=mode==='all'?'':'focus';back.hidden=mode==='all';$('#miniPause').textContent=pause.textContent=paused?'Resume':'Pause'
+ tiles.forEach((t,i)=>{t.b.hidden=mode!=='all'&&mode!==String(i);t.last=0;t.b.classList.remove('ok');t.label.textContent='Connecting';t.img.removeAttribute('src');if(t.url)URL.revokeObjectURL(t.url)})
+ if(paused||document.hidden){statusText.textContent='Paused';return}
+ ctrl=new AbortController();stream(g,ctrl.signal)
+}
+async function stream(g,signal){
+ try{
+ let r=await fetch('/live/'+mode,{signal});if(!r.ok)throw Error()
+ let reader=r.body.getReader(),buf=new Uint8Array(0)
+ while(g===gen){
+ let {done,value}=await reader.read();if(done||g!==gen)break
+ let data=new Uint8Array(buf.length+value.length);data.set(buf);data.set(value,buf.length);buf=data
+ while(buf.length>=5){
+ let n=new DataView(buf.buffer,buf.byteOffset).getUint32(1);if(n>1500000)throw Error();if(buf.length<5+n)break
+ let t=tiles[buf[0]]
+ if(t&&n){let last=t.url;t.url=URL.createObjectURL(new Blob([buf.subarray(5,n+5)],{type:'image/jpeg'}));t.img.src=t.url;if(last)URL.revokeObjectURL(last);t.last=Date.now();t.label.textContent='Live';t.b.classList.add('ok')}
+ buf=buf.subarray(n+5)
+ }
+ }
+ }catch{}
+ if(g===gen)timer=setTimeout(start,2200)
+}
+setInterval(()=>{if(paused||document.hidden||!tiles.length)return
+ let count=0;for(let t of tiles){if(t.b.hidden)continue;if(Date.now()-t.last<3500)count++;else{t.b.classList.remove('ok');t.label.textContent='Reconnecting';t.img.removeAttribute('src')}}
+ if(editing)return hint()
+ statusText.textContent=mode==='all'?count+' of '+tiles.length+' live · Tap to enlarge':count?'Live · Tap to return':'Reconnecting…'
+},1000)
+back.onclick=()=>{mode='all';start()};pause.onclick=()=>{paused=!paused;start()};document.addEventListener('visibilitychange',()=>{if(tiles.length)start()});init().catch(()=>statusText.textContent='Reconnect to home Wi-Fi and reload.')
+</script></html>

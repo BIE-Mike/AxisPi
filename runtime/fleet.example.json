@@ -1,0 +1,44 @@
+[
+ {
+  "ip": "192.0.2.200",
+  "camera": "Camera 1",
+  "mac": "020000000010",
+  "flip": false
+ },
+ {
+  "ip": "192.0.2.201",
+  "camera": "Camera 2",
+  "mac": "020000000011",
+  "flip": true
+ },
+ {
+  "ip": "192.0.2.202",
+  "camera": "Camera 3",
+  "mac": "020000000012",
+  "flip": false
+ },
+ {
+  "ip": "192.0.2.203",
+  "camera": "Camera 4",
+  "mac": "020000000013",
+  "flip": true
+ },
+ {
+  "ip": "192.0.2.204",
+  "camera": "Camera 5",
+  "mac": "020000000014",
+  "flip": false
+ },
+ {
+  "ip": "192.0.2.205",
+  "camera": "Camera 6",
+  "mac": "020000000015",
+  "flip": false
+ },
+ {
+  "ip": "192.0.2.206",
+  "camera": "Camera 7",
+  "mac": "",
+  "flip": false
+ }
+]
