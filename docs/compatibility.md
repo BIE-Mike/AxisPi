@@ -14,7 +14,7 @@ The standard installer starts empty. Use discovery or manual enrollment for each
 
 ## Adding a different AXIS model
 
-Create an axispi viewer on the camera. Use the [installation guide](install.md) to add it. Confirm the hardware ID, detected model, firmware when available and latest RTSP frame. Check an actual moving image in both grid and enlarged view. An endpoint response alone does not verify that a particular resolution works. For HTTP 400 or 422 on a requested resolution the viewer retries using the camera default. Test with any existing NVR connected to uncover stream contention.
+Use the discovery wizard to create a missing axispi Viewer or supply an existing Viewer login. Use the [installation guide](install.md) to add it. Confirm the hardware ID, detected model, firmware when available and latest RTSP frame. Check an actual moving image in both grid and enlarged view. An endpoint response alone does not verify that a particular resolution works. For HTTP 400 or 422 on a requested resolution the viewer retries using the camera default. Test with any existing NVR connected to uncover stream contention.
 
 When reporting compatibility, include only the model, firmware, results of the checks and any reproducible symptoms. Omit real addresses, credentials, serials, logs and footage.
 

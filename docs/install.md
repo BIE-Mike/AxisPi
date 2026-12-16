@@ -5,7 +5,7 @@ Use a fresh **64-bit Raspberry Pi OS (Debian) or Ubuntu Server** with systemd, S
 ## Before starting
 
 - Use [compatible AXIS cameras](compatibility.md) on the Pi's directly connected private IPv4 /24 LAN. Each needs a stable address. A routed VLAN between the controller and cameras prevents the hardware address check.
-- On each camera, create a **Viewer** account named **axispi** with its own password. Check VAPIX HTTP Digest on port 80 and RTSP on 554. The reference hardware is the M1034-W. HTTPS-only cameras and other camera brands are outside this version.
+- Complete initial administrator setup. The discovery wizard can create the **axispi** Viewer. Manual enrollment requires an existing Viewer. Check VAPIX HTTP Digest on port 80 and RTSP on 554. The reference hardware is the M1034-W. HTTPS-only cameras and other camera brands are outside this version.
 - For the optional viewer, record the iPad's Wi-Fi address for this network. Use a stable private address. Restrict TCP 8443 to that client on the local firewall. Never forward it from the internet.
 
 ## On the Pi
@@ -25,7 +25,7 @@ The script installs dependencies, a local Node 22 runtime, Node-RED, the minute 
 
 ## Add the first camera
 
-On your **workstation**, run the exact SSH tunnel command printed at completion. Leave that terminal open. Open [Camera health](http://127.0.0.1:11880/cameras) and select **Scan for AXIS devices**. Check the serial and IP against the camera, choose **Add new camera**, enter a unique name and its existing axispi viewer password, then verify and adopt. Repeat for each unit.
+On your **workstation**, run the exact SSH tunnel command printed at completion. Leave that terminal open. Open [Camera health](http://127.0.0.1:11880/cameras) and select **Scan for AXIS devices**. Check the serial and IP against the camera, choose **Add new camera**, enter a unique name and the axispi Viewer password. For a missing Viewer, choose a new unique password, check **Automatically create axispi as Viewer if missing**, and enter the current camera administrator login. Use a trusted wired network because the camera receives the new password over HTTP. Verify and adopt. Existing accounts are preserved. If video verification fails after creation, retry with the same Viewer password. Repeat for each unit.
 
 If multicast discovery misses a camera, use this interactive command on the **Pi** while no one else is enrolling cameras. It asks for the address, name, hardware ID and hidden viewer password.
 

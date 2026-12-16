@@ -1,3 +1,4 @@
+import urllib.parse
 import provision
 from fleet import *
 from http.server import BaseHTTPRequestHandler,HTTPServer
@@ -12,7 +13,7 @@ def page(body):
 def form(action):
  return f'<form method="post" action="/cameras/discover" autocomplete="off"><input type="hidden" name="ticket" value="{token}"><input type="hidden" name="op" value="{action}">'
 def listing(found,rows):
- body=f'<p>{len(found)} unique devices advertised · {len(rows)} registered slots</p><p>Check the serial number on the camera before adopting. Only the dashboard inventory changes. Camera IP addresses and NICE settings stay unchanged.</p>'
+ body=f'<p>{len(found)} unique devices advertised · {len(rows)} registered slots</p><p>Check the serial number on the camera before adopting. Setup can create a missing axispi Viewer. Existing users stay unchanged. Camera IP addresses and NICE settings stay unchanged.</p>'
  for m,r in sorted(found.items(),key=lambda x:x[0] in [a['mac'] for a in rows]):
   known=next((a for a in rows if a['mac']==m),None)
   ip=r['ip']
@@ -22,13 +23,18 @@ def listing(found,rows):
   if known and known['ip']==ip:body+='<p>Registered · '+esc(known['camera'])+'</p>'
   elif not r['ok']:body+='<p>Address or identity unverified. Check LAN connectivity and HTTP availability.</p>'
   else:
-   body+='<details><summary>'+('Update address' if known else 'Inventory only · requires existing viewer and keeps current IP' if m==provision.serial else 'Unassigned · Review adoption')+'</summary>'+form('adopt')+f'<input type="hidden" name="mac" value="{m}"><input type="hidden" name="ip" value="{ip}"><label>Assignment<select name="slot" required><option value="">Choose an action</option>'
+   body+='<details><summary>'+('Update address' if known else 'Adopt at current IP' if m==provision.serial else 'Unassigned · Review adoption')+'</summary>'+form('adopt')+f'<input type="hidden" name="mac" value="{m}"><input type="hidden" name="ip" value="{ip}"><label>Assignment<select name="slot" required><option value="">Choose an action</option>'
    if not known and not any(a['ip']==ip for a in rows):body+='<option value="new">Add new camera</option>'
    for a in rows:
     if known and known!=a:continue
     if any(b!=a and b['ip']==ip for b in rows):continue
     body+=f'<option value="{a["ip"]}">'+('Update ' if known else 'Replace ')+esc(a['camera'])+' · '+a['ip']+'</option>'
-   body+='''</select></label><label>Name for new camera only<input name="name" maxlength="40"></label><p>Replacement keeps the slot name and rotation. Old credentials and reboot permissions are not transferred. History stays with the prior device.</p><label>Existing axispi viewer password<input type="password" name="password" required autocomplete="new-password"></label><label><input type="checkbox" required name="confirmed" value="yes">I checked the serial and selected the correct slot.</label><button>Verify video and adopt</button></form></details>'''
+   body+='''</select></label><label>Name for new camera only<input name="name" maxlength="40"></label><p>Replacement keeps the slot name and rotation. Old credentials and reboot permissions are not transferred. History stays with the prior device.</p><label>axispi Viewer password (existing or new)<input type="password" name="password" required autocomplete="new-password"></label><fieldset><legend>New or reset camera</legend>
+<label><input type="checkbox" name="setup" value="yes">Automatically create axispi as Viewer if missing</label>
+<p>For setup, enter the current camera administrator login and choose a separate Viewer password above. Existing accounts are never reset. Admin credentials are used for this request only. Use a trusted wired network because the camera receives the new Viewer password over plain HTTP.</p>
+<label>Administrator<input name="admin" value="root" autocomplete="off"></label>
+<label>Current administrator password<input name="adminpw" type="password" autocomplete="off"></label></fieldset>
+<label><input type="checkbox" required name="confirmed" value="yes">I checked the serial and selected the correct slot.</label><button>Verify video and adopt</button></form></details>'''
   body+='</article>'
  return body+'<a href="/cameras/discover">Scan again</a>'
 def plan(rows,r,p):
@@ -55,8 +61,33 @@ def viewer_capability(op,ip):
   pass
  return 'MJPEG unconfirmed'
 
+def viewer_status(target,login):
+ import re
+ url='http://'+target+'/axis-cgi/pwdgrp.cgi?action=get'
+ try:
+  mgr=u.HTTPPasswordMgrWithDefaultRealm()
+  mgr.add_password(None,url,*login)
+  op=u.build_opener(u.ProxyHandler({}),NoRedirect(),u.HTTPDigestAuthHandler(mgr))
+  with op.open(url,timeout=4) as r:
+   raw=r.read(65536).decode(errors='replace')
+  roles={k:set(re.split(r'[,\s]+',v.strip('" '))) for k,v in re.findall(r'(?m)^(admin|operator|viewer|digusers|ptz)=(.*)$',raw.replace('\r',''))}
+  if not all('root' in roles.get(k,()) for k in ('admin','operator','viewer')):return 'unknown'
+  if any('axispi' in roles.get(k,()) for k in ('admin','operator','ptz')):return 'elevated'
+  if 'axispi' in roles['viewer']:return 'existing'
+  if 'axispi' in roles.get('digusers',()):return 'unknown'
+  return 'missing'
+ except Exception:return 'unknown'
+
+def add_viewer(target,login,password):
+ url='http://'+target+'/axis-cgi/pwdgrp.cgi'
+ mgr=u.HTTPPasswordMgrWithDefaultRealm()
+ mgr.add_password(None,url,*login)
+ op=u.build_opener(u.ProxyHandler({}),NoRedirect(),u.HTTPDigestAuthHandler(mgr))
+ data=urllib.parse.urlencode(dict(action='add',user='axispi',pwd=password,grp='users',sgrp='viewer')).encode()
+ with op.open(url,data=data,timeout=5) as r:
+  provision.require(b'Created account axispi' in r.read(4096),'Camera did not confirm viewer creation.')
+
 def adopt(p):
- global token
  if p.get('ticket')!=token or p.get('confirmed')!='yes':return 'Expired or unconfirmed request. Scan again.'
  r=cache.get(p.get('mac'))
  if not r:return 'Scan again.'
@@ -65,6 +96,31 @@ def adopt(p):
  except ValueError as e:return str(e)
  ip=new['ip'];pw=p.get('password','')
  if not pw or not matches(new):return 'Camera address changed or viewer password missing. Scan again.'
+ created=False
+ if p.get('setup')=='yes':
+  admin=(p.get('admin','').strip(),p.get('adminpw',''))
+  if not all(admin):return 'Enter the current camera administrator login for setup.'
+  if pw==admin[1]:return 'Choose a separate Viewer password.'
+  role=viewer_status(ip,admin)
+  if role=='unknown':return 'Cannot read camera users. Check initial setup and administrator login.'
+  if role=='elevated':return 'Existing axispi has elevated permissions. Check camera Users. No changes sent.'
+  if role=='missing':
+   if not matches(new):return 'Camera identity changed. Scan again.'
+   try:
+    add_viewer(ip,admin,pw)
+    created=True
+   except Exception:
+    return 'Creation unconfirmed. Check camera Users before retrying with the same Viewer password.'
+   if viewer_status(ip,admin)!='existing':return 'Creation reported but Viewer role unverified. Check camera Users.'
+ try:result=verify_and_save(ip,pw,new,rows,updated)
+ except Exception:
+  result='Could not finish adoption. Check inventory before retrying.'
+ if created and not result.startswith('Adopted '):
+  return 'Viewer created. Retry with the same Viewer password. '+result
+ return result
+
+def verify_and_save(ip,pw,new,rows,updated):
+ global token
  login=['axispi',pw]
  url='http://'+ip+'/axis-cgi/param.cgi?action=list&group=Brand,Properties.Firmware'
  mgr=u.HTTPPasswordMgrWithDefaultRealm();mgr.add_password(None,url,*login)

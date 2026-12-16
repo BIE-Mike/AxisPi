@@ -23,3 +23,16 @@ with tempfile.TemporaryDirectory() as td:
   save.assert_called_once_with(a)
 assert orig==inv.db.read_bytes()
 print('PASS add, replacement rotation, duplicates, mock verified adoption, original preserved')
+q=dict(p,ticket=inv.token,setup='yes',admin='root',adminpw='other')
+for role in ('missing','existing','unknown','elevated'):
+ with patch.object(inv,'matches',return_value=True),patch.object(inv,'viewer_status',side_effect=[role,'existing']),patch.object(inv,'add_viewer') as create,patch.object(inv,'verify_and_save',return_value='No frame') as verify:
+  result=inv.adopt(q)
+  assert verify.called==(role in ('missing','existing'))
+  assert create.called==(role=='missing')
+  if create.called:
+   create.assert_called_once_with(r['ip'],('root','other'),'dummy')
+   assert 'Viewer created' in result
+with patch.object(inv,'matches',side_effect=[True,False]),patch.object(inv,'viewer_status',return_value='missing'),patch.object(inv,'add_viewer') as create:
+ assert 'identity changed' in inv.adopt(q)
+ create.assert_not_called()
+print('PASS optional Viewer creation, role protection, retry and identity change')
