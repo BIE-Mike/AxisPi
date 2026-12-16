@@ -96,6 +96,11 @@ def plan(root, repo, target):
                 require(key in by_id and old[key].keys()==node.keys(),'Flow conflict: '+key)
                 for field,value in node.items():
                     if old[key][field]!=value:
+                        if key=='a7' and field=='func' and 'const notice=' in value and 'const notice=' in old[key][field]:
+                            # Allow the popup already installed on the legacy dashboard.
+                            partial=value.split('const notice=',1)[0]+'const notice='+old[key][field].split('const notice=',1)[1]
+                            if by_id[key].get(field)==partial:
+                                by_id[key][field]=value
                         require(by_id[key].get(field) in (old[key][field],value),'Custom flow conflict: '+key)
                         by_id[key][field]=value
             updated=json.dumps(nodes,ensure_ascii=False,indent=2) if nodes!=json.loads(current) else current

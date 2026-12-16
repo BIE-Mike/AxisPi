@@ -5,6 +5,17 @@ from fleet import fleet,key,matches,prefix,db as inventory_path
 import schedule
 import socket, concurrent.futures,time,json
 devices={x['ip']:x for x in fleet()}
+def new_cameras():
+ from fleet import scan
+ import re
+ found=scan()
+ registered={r['mac'] for r in fleet()}
+ return [{'mac':m,'ip':r['ip']} for m,r in sorted(found.items())
+         if m not in registered and r.get('ok') and re.fullmatch('[A-F0-9]{12}',m)
+         and r.get('name','').upper().startswith('AXIS ')]
+if manual is None:
+ discovery_pool=concurrent.futures.ThreadPoolExecutor(1)
+ discovery=discovery_pool.submit(new_cameras)
 if manual is not None:
  target=prefix+str(manual)
  devices={target:devices[target]}
@@ -119,4 +130,10 @@ try:
  telemetry.attach(rows,devices)
 except Exception:
  print('Supplemental diagnostics unavailable',file=sys.stderr)
-print(json.dumps(dict(checked=time.strftime('%Y-%m-%d %H:%M:%S %Z'),cameras=rows,watchlog=history['watchlog'][:15],events=history['events'][:12])))
+try:
+ candidates=discovery.result()
+except Exception:
+ candidates=[]
+finally:
+ discovery_pool.shutdown()
+print(json.dumps(dict(discovered=candidates,checked=time.strftime('%Y-%m-%d %H:%M:%S %Z'),cameras=rows,watchlog=history['watchlog'][:15],events=history['events'][:12])))

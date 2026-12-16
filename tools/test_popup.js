@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),crypto=require('node:crypto');
+const render=new Function('msg','flow',require('../runtime/flows.json').find(n=>n.id==='a7').func);
+const d={ts:Date.now(),cameras:[],events:[],discovered:[]};
+const page=()=>render({}, {get:k=>k==='latest'?d:null});
+assert(!page().payload.includes('<dialog'));
+d.discovered=[{mac:'020000000099',ip:'192.0.2.99'}];
+const msg=page(),script=msg.payload.match(/<script>(.*?)<\/script>/s)[1];
+assert(msg.headers['Content-Security-Policy'].includes('sha256-'+crypto.createHash('sha256').update(script).digest('base64')));
+assert(msg.payload.includes('href="/cameras/discover">Adopt now'));
+const run=new Function('document','localStorage',script);
+let close,opened=0;
+const rows=[{dataset:{serial:'first'}}],store=new Map();
+const box={querySelectorAll:()=>rows,showModal:()=>opened++,addEventListener:(k,f)=>close=f};
+const refresh=()=>run({getElementById:()=>box},{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)});
+refresh();assert.equal(opened,1);close();refresh();assert.equal(opened,1);
+rows.push({dataset:{serial:'second'}});refresh();assert.equal(opened,2);assert(rows[0].hidden);
+d.ts=0;assert(!page().payload.includes('<dialog'));
+console.log('PASS popup, link, script policy, snooze, second camera and stale data');
