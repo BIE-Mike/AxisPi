@@ -73,8 +73,16 @@ def adopt(p):
   with op.open(url,timeout=4) as res:b=res.read(8192)
   fields=dict(line.split('=',1) for line in b.decode(errors='replace').splitlines() if '=' in line)
   if fields.get('root.Brand.Brand','').strip().upper()!='AXIS' or not fields.get('root.Brand.ProdNbr','').strip():return 'Unable to verify AXIS model.'
-  if not frame(ip,login) or not matches(new):return 'Unverified camera.'
- except Exception:return 'Viewer login or live video verification failed. Check the axispi account on this device. No changes saved.'
+ except u.HTTPError as error:
+  if error.code in (401,403):return 'VAPIX denied the axispi viewer login. Check that the viewer exists and its password is correct.'
+  return 'VAPIX HTTP error '+str(error.code)
+ except Exception:return 'VAPIX request failed. Check camera access on port 80.'
+ try:
+  if not frame(ip,login):return 'RTSP returned no frame.'
+ except Exception as error:
+  if type(error).__name__ in ('HTTPUnauthorizedError','HTTPForbiddenError'):return 'RTSP denied the axispi viewer login.'
+  return 'VAPIX succeeded but RTSP frame decoding failed. Check port 554 and stream availability.'
+ if not matches(new):return 'Camera identity changed. Scan again.'
  new['viewerCapability']=viewer_capability(op,ip)
  if not matches(new):return 'Camera identity changed. Scan again.'
  key(new).parent.mkdir(mode=0o700,exist_ok=True)
@@ -91,8 +99,13 @@ class Handler(BaseHTTPRequestHandler):
     cache=scan();body=listing(cache,fleet())
    elif p.get('op') in ('preview','apply') and p.get('ticket')==token:
     body=provision.workflow(p,form)
-   else:body='<article>'+esc(adopt(p))+'</article><a href="/cameras/discover">Scan again</a>'
-  except Exception:body='Discovery unavailable. Please try again.'
+   else:
+    result=adopt(p)
+    self.log_message('adoption: %s','success' if result.startswith('Adopted ') else result)
+    body='<article>'+esc(result)+'</article><a href="/cameras/discover">Scan again</a>'
+  except Exception as error:
+   self.log_message('inventory error: %s',type(error).__name__)
+   body='Discovery unavailable. Please try again.'
   data=page(body).encode()
   self.send_response(200);self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
 if __name__=='__main__':

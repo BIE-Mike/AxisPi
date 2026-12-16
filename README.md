@@ -42,3 +42,5 @@ Run `./test.sh` on macOS or Linux with Python 3.11+ and Node.js 22. The tests us
 This initial source release reflects one installation using legacy 5.51-series firmware. The separate legacy renderer assumes a private /24, slots .200–.206 and direct layer-2 connectivity. The legacy second slot uses a lighter stream. The replacement wizard is a site-specific example with a synthetic spare ID. Review it before adapting. No camera configuration, images, session material or production database is needed to run tests.
 
 Independent project. No affiliation with Axis Communications.
+
+See [existing controller updates](docs/update.md) before changing an installed system.
