@@ -24,7 +24,12 @@ def probe(n):
   counts=wifi[1].split() if wifi else []
   return dict(mac=mac,up=up,boot=field('^([a-f0-9-]{36})$'),flash=field(r'Sensor S0: ([-.\d]+)',float),pcb=field(r'Sensor S1: ([-.\d]+)',float),interface=field(r'^(eth[01])\s+00000000\s+\S+\s+0003'),ap=field('Access Point: ([A-Fa-f0-9:]{17})'),signal=field(r'Signal level:(-?\d+)',int),retry=int(counts[6]) if len(counts)>=9 else None,beacons=int(counts[8]) if len(counts)>=9 else None,links=field(r'^links=(\d+)',int),at=int(time.time()))
  except Exception:return None
+# Explicit SSH allowlist, independent of automatic camera discovery.
+import sys
+slots=list(dict.fromkeys(int(x) for x in sys.argv[1:]))
+if not slots or not all(1<=x<=254 for x in slots):
+ sys.exit('Pass the approved camera address suffixes, e.g. collect.py 42 43')
 with cf.ThreadPoolExecutor(3) as pool:
- data=dict(zip(['192.0.2.'+str(n) for n in range(200,207)],pool.map(probe,range(200,207))))
+ data=dict(zip(['192.0.2.'+str(n) for n in slots],pool.map(probe,slots)))
 sp.run(['/usr/bin/ssh','-T','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8','axis-controller','cd axis-runtime && python3 -B telemetry.py'],input=json.dumps(data),text=True,timeout=25,check=True)
 

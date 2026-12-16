@@ -1,12 +1,15 @@
 import time,sys,guard
 started=time.monotonic()
 manual=int(sys.argv[1]) if len(sys.argv)==2 else None
-from fleet import fleet,key,matches,prefix
+from fleet import fleet,key,matches,prefix,db as inventory_path
+import schedule
 import socket, concurrent.futures,time,json
 devices={x['ip']:x for x in fleet()}
 if manual is not None:
  target=prefix+str(manual)
  devices={target:devices[target]}
+cursor=inventory_path.parent/'sweep.json'
+work,state_cache=schedule.batch(devices,cursor)
 def check(record):
  ip=record['ip'];name=record['camera']
  def probe(port,request,protocol):
@@ -18,9 +21,9 @@ def check(record):
     return 'unexpected reply'
   except TimeoutError:return 'timeout'
   except OSError as e:return e.strerror or 'connection failed'
- return dict(flip=record["flip"],added=record.get("added",False),camera=name,ip=ip,vapix=probe(80,'GET /axis-cgi/param.cgi?action=list&group=Brand HTTP/1.0','HTTP/'),rtsp=probe(554,'DESCRIBE rtsp://'+ip+'/axis-media/media.amp RTSP/1.0','RTSP/'))
+ return dict(viewerCapability=record.get('viewerCapability'),flip=record["flip"],added=record.get("added",False),camera=name,ip=ip,vapix=probe(80,'GET /axis-cgi/param.cgi?action=list&group=Brand HTTP/1.0','HTTP/'),rtsp=probe(554,'DESCRIBE rtsp://'+ip+'/axis-media/media.amp RTSP/1.0','RTSP/'))
 with concurrent.futures.ThreadPoolExecutor(4) as pool:
- rows=list(pool.map(check,devices.values()))
+ rows=list(pool.map(check,work.values()))
 import os,subprocess,pathlib
 from viewer import root
 db=root.parent/'data'/'history.json'
@@ -94,7 +97,7 @@ for r in rows:
   r.update(h)
 history['events']=history['events'][:60]
 history['watchlog']=history.get('watchlog',[])[:80]
-if changed or not db.exists() or any(history['devices'][ident(r)]['state']!=old.get('devices',{}).get(ident(r),{}).get('state') for old in [json.loads(db.read_text())] for r in rows) or time.time()-db.stat().st_mtime>=900:
+if len(devices)>schedule.SIZE or changed or not db.exists() or any(history['devices'][ident(r)]['state']!=old.get('devices',{}).get(ident(r),{}).get('state') for old in [json.loads(db.read_text())] for r in rows) or time.time()-db.stat().st_mtime>=900:
  tmp=db.with_suffix('.tmp')
  tmp.write_text(json.dumps(history))
  tmp.replace(db)
@@ -102,6 +105,7 @@ import recovery
 try:recovery.process([r for r in rows if not r['added']])
 except Exception:print('Recovery unavailable',file=sys.stderr)
 if manual is None:
+ if len(devices)>schedule.SIZE:rows=schedule.merge(devices,state_cache,rows,cursor)
  try:
   import os
   snap=db.parent/'ipad-health.json'

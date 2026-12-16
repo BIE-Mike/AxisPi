@@ -4,7 +4,7 @@ Use a fresh **64-bit Raspberry Pi OS (Debian) or Ubuntu Server** with systemd, S
 
 ## Before starting
 
-- Use one to seven compatible AXIS cameras on the Pi's directly connected private IPv4 /24 LAN. Each needs a stable address. A routed VLAN between the controller and cameras prevents the hardware address check.
+- Use [compatible AXIS cameras](compatibility.md) on the Pi's directly connected private IPv4 /24 LAN. Each needs a stable address. A routed VLAN between the controller and cameras prevents the hardware address check.
 - On each camera, create a **Viewer** account named **axispi** with its own password. Check VAPIX HTTP Digest on port 80 and RTSP on 554. The reference hardware is the M1034-W. HTTPS-only cameras and other camera brands are outside this version.
 - For the optional viewer, record the iPad's Wi-Fi address for this network. Use a stable private address. Restrict TCP 8443 to that client on the local firewall. Never forward it from the internet.
 
@@ -33,7 +33,7 @@ If multicast discovery misses a camera, use this interactive command on the **Pi
 sudo -u axispi /usr/bin/python3 /home/axispi/axis-runtime/enroll.py
 ```
 
-Allow two polling cycles. Look for a decoded frame and a fresh timestamp. Ping history fills over time. Optional temperature and radio metrics require separate SSH collection. See [field notes](field-notes.md).
+Allow two full sweeps. Each minute the controller checks up to seven cameras, rotating through the fleet. Look for a decoded frame and a fresh timestamp. Ping history fills over time. Optional temperature and radio metrics require separate SSH collection. See [field notes](field-notes.md).
 
 ## Pair the optional viewer
 

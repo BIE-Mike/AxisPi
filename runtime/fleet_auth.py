@@ -23,6 +23,6 @@ def verify(r,file):
  fields=dict(line.split('=',1) for line in b.decode(errors='replace').splitlines() if '=' in line)
  model=fields.get('root.Brand.ProdNbr')
  fw=fields.get('root.Properties.Firmware.Version')
- if code==200 and model and fw:
-  r.update(auth='Authenticated' if r['vapix']==401 else 'Data verified',model=model,firmware=fw)
+ if code==200 and model and fields.get('root.Brand.Brand','').strip().upper()=='AXIS':
+  r.update(auth='Authenticated' if r['vapix']==401 else 'Data verified',model=model,firmware=fw or 'unreported')
  else:r['auth']='Access denied' if code in (401,403) else 'Unverified'

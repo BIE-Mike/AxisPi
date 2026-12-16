@@ -52,10 +52,14 @@ body.wall:not(.zoom){grid-template-columns:repeat(2,minmax(0,1fr));grid-template
 #tip{font-size:14px;color:#abefdb;line-height:1.35}
 @media(orientation:landscape){.miniActions,#tip{display:none}}
 @media(orientation:portrait){.miniActions{justify-content:flex-start}#health .miniActions button{min-height:38px}}
+#pages{display:flex;align-items:center;gap:6px;justify-content:center}
+#health #pages button{display:block;min-width:42px;min-height:36px;padding:4px}
+#health:has(#pages:not([hidden])) #checks{overflow:auto;min-height:0}
+#pages[hidden],button.cam[hidden]{display:none!important}
 </style>
 <header><h1>AxisPi <span>Live</span></h1><small>HOME WI-FI</small><button id=back hidden>All cameras</button></header>
 <form hidden><small>PRIVATE VIEWER</small><h2>Pair this iPad</h2><p>Enter the eight-digit code shown during setup. Use the same Safari profile each time.</p><input aria-label="Pairing code" type=password inputmode=numeric maxlength=8 required autocomplete=off><button>Pair and watch</button><p id=err></p></form>
-<main></main><aside id="health"><strong>AXIS camera health</strong><div id="summary" aria-live="polite">Checking…</div><div id="checks"></div><div id="tip" hidden></div><div class="miniActions"><button class="arrange">Arrange</button><button id="miniPause">Pause</button></div></aside><footer><span id=statusText>Connecting…</span><div id="actions"><button class="arrange">Arrange</button><button id=pause hidden>Pause</button></div></footer>
+<main></main><aside id="health"><strong>AXIS camera health</strong><div id="summary" aria-live="polite">Checking…</div><div id="checks"></div><nav id="pages" hidden><button id="prev" aria-label="Previous cameras">‹</button><span id="page"></span><button id="next" aria-label="Next cameras">›</button></nav><div id="tip" hidden></div><div class="miniActions"><button class="arrange">Arrange</button><button id="miniPause">Pause</button></div></aside><footer><span id=statusText>Connecting…</span><div id="actions"><button class="arrange">Arrange</button><button id=pause hidden>Pause</button></div></footer>
 <script>
 const $=s=>document.querySelector(s),grid=$('main'),form=$('form'),back=$('#back'),pause=$('#pause'),statusText=$('#statusText')
 let tiles=[],mode='all',paused=false,ctrl,gen=0,timer
@@ -71,6 +75,7 @@ async function health(){
  summary.textContent=(h.stale?'Watchdog delayed':n+' of '+cams.length+' healthy')+' · '+h.checked
  checks.replaceChildren()
  for(const [name,ok,state] of cams){
+ if(!visible().some(i=>tiles[i].name===name))continue
  const item=document.createElement('div')
  item.className=ok&&!h.stale?'':'warn'
  item.textContent=name+(ok||h.stale?'':' · '+state)
@@ -84,6 +89,14 @@ document.addEventListener('visibilitychange',health)
 
 
 const orderKey='axispi-order-v1'
+let page=0
+function visible(){return order.slice(page*7,page*7+7).map(name=>tiles.findIndex(t=>t.name===name))}
+function changePage(step){
+ page=(page+step+Math.ceil(tiles.length/7))%Math.ceil(tiles.length/7)
+ start();health()
+}
+$('#prev').onclick=()=>changePage(-1)
+$('#next').onclick=()=>changePage(1)
 let editing=false,chosen=null,order=[]
 function renderOrder(){
  for(const name of order)grid.append(tiles.find(t=>t.name===name).b)
@@ -107,13 +120,13 @@ function pick(name){
  else{
  const a=order.indexOf(chosen),b=order.indexOf(name)
  ;[order[a],order[b]]=[order[b],order[a]]
- chosen=null;renderOrder()
+ chosen=null;renderOrder();start();health()
  }
  hint()
 }
 function toggleArrange(){
  if(editing){try{localStorage.setItem(orderKey,JSON.stringify(order))}catch{alert('Safari could not save this layout. It will last until reload.')}}
- editing=!editing;chosen=null
+ editing=!editing;chosen=null;if(!editing){start();health()}
  document.body.classList.toggle('editing',editing)
  document.querySelectorAll('.arrange').forEach(b=>b.textContent=editing?'Done':'Arrange')
  if(!editing)statusText.textContent=paused?'Paused':'Tap to enlarge'
@@ -132,18 +145,21 @@ async function init(){
  let img=b.querySelector('img');if(flip)img.className='flip'
  let i=tiles.length;b.onclick=()=>{if(editing)return pick(name);mode=mode==='all'?String(i):'all';paused=false;start()}
  tiles.push({name,b,img,label:b.querySelector('i'),last:0});grid.append(b)
- }restoreOrder();start();health()
+ }restoreOrder();if(!tiles.length){statusText.textContent='Enroll cameras and reload';return}start();health()
 }
 function start(){
  const g=++gen;clearTimeout(timer);if(ctrl)ctrl.abort()
  document.body.classList.toggle('zoom',mode!=='all');grid.className=mode==='all'?'':'focus';back.hidden=mode==='all';$('#miniPause').textContent=pause.textContent=paused?'Resume':'Pause'
- tiles.forEach((t,i)=>{t.b.hidden=mode!=='all'&&mode!==String(i);t.last=0;t.b.classList.remove('ok');t.label.textContent='Connecting';t.img.removeAttribute('src');if(t.url)URL.revokeObjectURL(t.url)})
+ const ids=visible()
+ $('#pages').hidden=tiles.length<=7
+ $('#page').textContent=(page+1)+' / '+Math.ceil(tiles.length/7)
+ tiles.forEach((t,i)=>{t.b.hidden=mode==='all'?!ids.includes(i):mode!==String(i);t.last=0;t.b.classList.remove('ok');t.label.textContent='Connecting';t.img.removeAttribute('src');if(t.url)URL.revokeObjectURL(t.url)})
  if(paused||document.hidden){statusText.textContent='Paused';return}
  ctrl=new AbortController();stream(g,ctrl.signal)
 }
 async function stream(g,signal){
  try{
- let r=await fetch('/live/'+mode,{signal});if(!r.ok)throw Error()
+ let r=await fetch('/live/'+(mode==='all'?visible().join(','):mode),{signal});if(!r.ok)throw Error()
  let reader=r.body.getReader(),buf=new Uint8Array(0)
  while(g===gen){
  let {done,value}=await reader.read();if(done||g!==gen)break
@@ -161,7 +177,7 @@ async function stream(g,signal){
 setInterval(()=>{if(paused||document.hidden||!tiles.length)return
  let count=0;for(let t of tiles){if(t.b.hidden)continue;if(Date.now()-t.last<3500)count++;else{t.b.classList.remove('ok');t.label.textContent='Reconnecting';t.img.removeAttribute('src')}}
  if(editing)return hint()
- statusText.textContent=mode==='all'?count+' of '+tiles.length+' live · Tap to enlarge':count?'Live · Tap to return':'Reconnecting…'
+ statusText.textContent=mode==='all'?count+' of '+visible().length+' live · Tap to enlarge':count?'Live · Tap to return':'Reconnecting…'
 },1000)
 back.onclick=()=>{mode='all';start()};pause.onclick=()=>{paused=!paused;start()};document.addEventListener('visibilitychange',()=>{if(tiles.length)start()});init().catch(()=>statusText.textContent='Reconnect to home Wi-Fi and reload.')
 </script></html>

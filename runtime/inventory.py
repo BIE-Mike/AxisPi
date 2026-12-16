@@ -37,7 +37,6 @@ def plan(rows,r,p):
  if any(a['ip']!=slot and (a['mac']==m or a['ip']==ip) for a in rows):raise ValueError('Already registered. Scan again.')
  new=dict(mac=m,ip=ip,added=True,flip=False)
  if slot=='new':
-  if len(rows)>=7 and (db.parent/'installer').exists():raise ValueError('Seven cameras already registered.')
   name=p.get('name','').strip()
   if not 1<=len(name)<=40 or not name.isprintable() or any(a['camera'].casefold()==name.casefold() for a in rows):raise ValueError('Provide a unique name for the new camera.')
   new['camera']=name
@@ -46,6 +45,16 @@ def plan(rows,r,p):
  if not old:raise ValueError('Choose a valid slot.')
  new.update(camera=old['camera'],flip=old['flip'])
  return [new if a==old else a for a in rows],new
+def viewer_capability(op,ip):
+ # Read only the response headers. A full frame is verified by the viewer.
+ try:
+  with op.open('http://'+ip+'/axis-cgi/mjpg/video.cgi?fps=1',timeout=4) as response:
+   if response.headers.get_content_type()=='multipart/x-mixed-replace':
+    return 'MJPEG endpoint available'
+ except (OSError,ValueError):
+  pass
+ return 'MJPEG unconfirmed'
+
 def adopt(p):
  global token
  if p.get('ticket')!=token or p.get('confirmed')!='yes':return 'Expired or unconfirmed request. Scan again.'
@@ -62,14 +71,17 @@ def adopt(p):
  try:
   op=u.build_opener(u.ProxyHandler({}),NoRedirect(),u.HTTPDigestAuthHandler(mgr))
   with op.open(url,timeout=4) as res:b=res.read(8192)
-  if b'root.Brand.Brand=AXIS' not in b or b'root.Brand.ProdNbr=' not in b:return 'Unable to verify AXIS model.'
+  fields=dict(line.split('=',1) for line in b.decode(errors='replace').splitlines() if '=' in line)
+  if fields.get('root.Brand.Brand','').strip().upper()!='AXIS' or not fields.get('root.Brand.ProdNbr','').strip():return 'Unable to verify AXIS model.'
   if not frame(ip,login) or not matches(new):return 'Unverified camera.'
  except Exception:return 'Viewer login or live video verification failed. Check the axispi account on this device. No changes saved.'
+ new['viewerCapability']=viewer_capability(op,ip)
+ if not matches(new):return 'Camera identity changed. Scan again.'
  key(new).parent.mkdir(mode=0o700,exist_ok=True)
  tmp=key(new).with_suffix('.tmp');tmp.write_text(json.dumps(login));tmp.replace(key(new))
  db.with_name('previous-'+str(time.time_ns())+'.json').write_text(json.dumps(rows))
  save(updated);token=secrets.token_urlsafe()
- return 'Adopted '+new['camera']+' at '+ip+'. Allow one monitoring cycle for the dashboard to update.'
+ return 'Adopted '+new['camera']+' at '+ip+' · '+fields['root.Brand.ProdNbr']+' · '+new['viewerCapability']+'. Allow one monitoring cycle for the dashboard to update.'
 class Handler(BaseHTTPRequestHandler):
  def do_POST(self):
   global cache

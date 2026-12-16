@@ -19,6 +19,7 @@ with tempfile.TemporaryDirectory() as td:
  with patch.object(inv,'db',tmp/'fleet.json'),patch.object(inv,'matches',return_value=True),patch.object(inv,'key',return_value=tmp/'viewers'/'fake'),patch.object(inv,'save') as save,patch.object(inv.u,'build_opener') as mock,patch.object(inv,'frame',return_value='jpeg'):
   mock.return_value.open.return_value.__enter__.return_value.read.return_value=b'root.Brand.Brand=AXIS\nroot.Brand.ProdNbr=test'
   assert inv.adopt(p).startswith('Adopted')
+  a[-1]['viewerCapability']='MJPEG unconfirmed'
   save.assert_called_once_with(a)
 assert orig==inv.db.read_bytes()
 print('PASS add, replacement rotation, duplicates, mock verified adoption, original preserved')

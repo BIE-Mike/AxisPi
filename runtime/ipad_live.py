@@ -10,9 +10,17 @@ LAN=ipaddress.ip_network('192.0.2.0/24')
 def allowed(ip):
  return ipaddress.ip_address(ip) in LAN and neighbor(ip)==MAC
 def rows():
- return fleet()[:7]
+ return fleet()
+
+def selection(mode,count):
+ if mode=='all':return list(range(min(count,7)))
+ parts=mode.split(',')
+ if not 1<=len(parts)<=7 or any(not i.isascii() or not i.isdigit() or len(i)>3 for i in parts):return []
+ ids=[int(i) for i in parts]
+ return ids if len(set(ids))==len(ids) and max(ids)<count else []
 def pump(r,large,stop,latest,i):
  garage=r['ip']=='192.0.2.201' and r['mac']=='020000000011'
+ fallback=False
  delay=1 if garage else 4
  while not stop.is_set():
   try:
@@ -21,7 +29,7 @@ def pump(r,large,stop,latest,i):
    if login[0]!='axispi':raise ValueError()
    q='1280x720&fps=12&compression=40' if large else '640x360&fps=4&compression=50'
    if garage:q='1280x720&fps=6&compression=55' if large else '640x360&fps=3&compression=65'
-   url='http://'+r['ip']+'/axis-cgi/mjpg/video.cgi?resolution='+q
+   url='http://'+r['ip']+'/axis-cgi/mjpg/video.cgi?'+('fps=3&compression=55' if fallback else 'resolution='+q)
    m=u.HTTPPasswordMgrWithDefaultRealm()
    m.add_password(None,url,*login)
    op=u.build_opener(u.ProxyHandler({}),NoRedirect(),u.HTTPDigestAuthHandler(m))
@@ -39,6 +47,7 @@ def pump(r,large,stop,latest,i):
      latest[i]=jpg
      if garage:delay=1
   except Exception as exc:
+   if getattr(exc,'code',None) in (400,422):fallback=True
    if garage and not stop.is_set():
     print('Camera 2 video retry',type(exc).__name__,delay,flush=True)
    stop.wait(delay)
@@ -83,8 +92,10 @@ class H(BaseHTTPRequestHandler):
    try:return self.reply(json.dumps(health(cams)).encode(),'application/json')
    except (OSError,ValueError,KeyError):return self.reply(status=503)
   if self.path=='/list':return self.reply(json.dumps([[r['camera'],r.get('flip',False)] for r in cams]).encode(),'application/json')
-  if self.path not in ['/live/all']+['/live/'+str(i) for i in range(len(cams))]:return self.reply(status=404)
+  if not self.path.startswith('/live/'):return self.reply(status=404)
   mode=self.path.split('/')[-1]
+  ids=selection(mode,len(cams))
+  if not ids:return self.reply(status=404)
   stop=threading.Event()
   with lock:
    if current:current.set()
@@ -92,7 +103,7 @@ class H(BaseHTTPRequestHandler):
   self.reply(None,'application/octet-stream')
   latest={}
   for i,r in enumerate(cams):
-   if mode in ('all',str(i)):threading.Thread(target=pump,args=(r,mode!='all',stop,latest,i),daemon=True).start()
+   if i in ids:threading.Thread(target=pump,args=(r,mode.isdigit(),stop,latest,i),daemon=True).start()
   tick=time.monotonic()
   try:
    while not stop.wait(.025):

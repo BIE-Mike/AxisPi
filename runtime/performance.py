@@ -15,7 +15,11 @@ def ping(c):
 db=sqlite3.connect('performance.sqlite')
 db.execute('create table if not exists samples(mac text,t integer,lost integer,primary key(mac,t))')
 with concurrent.futures.ThreadPoolExecutor(7) as pool:
- for c,l in zip(cams,pool.map(ping,cams)):
+ # Bound ping work even if many cameras are down.
+ groups=max(1,(len(cams)+13)//14)
+ start=((now//60)%groups)*14
+ targets=cams[start:start+14]
+ for c,l in zip(targets,pool.map(ping,targets)):
   db.execute('insert or replace into samples values(?,?,?)',(c['mac'],now,l))
 db.execute('delete from samples where t<?',(now-86400,))
 db.commit()
