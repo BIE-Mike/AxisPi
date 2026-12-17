@@ -70,6 +70,12 @@ def plan(root, repo, target):
         before,after=source(base),source(target)
         current=read(root/name)
         require(current is not None or before is None,'Missing '+name)
+        if name=='inventory.py':
+            # Preserve a site-specific clone label independently of nearby form edits.
+            label=r'<details open id="[a-z0-9-]+"><summary>Clone and replace [A-Za-z0-9 _-]+ · preview first</summary>'
+            site=re.search(label,current)
+            if site and re.findall(label,before)==re.findall(label,after):
+                before,after=(re.sub(label,lambda _:site[0],text) for text in (before,after))
         if name=='ipad_live.py':
             # Preserve the exact existing pairing and low-bandwidth profile.
             for pattern in (r'^MAC=.*$', r'^ garage=.*$',r"^    print\('.*video retry'.*$"):
