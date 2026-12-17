@@ -1,9 +1,9 @@
 [Unit]
-Description=Check AXIS dashboard heartbeat
+Description=Check CamPi dashboard heartbeat
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/python3 -I /usr/local/lib/axis-monitor-guard.py
-RuntimeDirectory=axis-monitor-guard
+ExecStart=/usr/bin/python3 -I /usr/local/lib/campi-monitor-guard.py
+RuntimeDirectory=campi-monitor-guard
 RuntimeDirectoryPreserve=yes
 ProtectSystem=strict
 ProtectHome=yes

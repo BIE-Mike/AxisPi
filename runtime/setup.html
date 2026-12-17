@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Set up CamPi</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ecf5f7;background:#0b171f;font:16px/1.5 system-ui,-apple-system,sans-serif}header,main{width:min(940px,92%);margin:auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px}header{padding:26px 0;border-bottom:1px solid #28404b}strong{font-size:24px;letter-spacing:-1px}em,a,.tag{color:#78ebcc;font-style:normal}a{text-decoration:none;font-size:14px}a:hover{text-decoration:underline}nav{display:flex;justify-content:space-between;margin:38px 0 25px;gap:10px}nav span{display:flex;align-items:center;gap:10px;color:#92aab6;font-size:14px}nav i{font:600 14px system-ui;border:1px solid #415967;border-radius:50%;width:30px;height:30px;display:grid;place-items:center}nav b{height:1px;flex:1;align-self:center;background:#314955}.active{color:#f2fffd}.active i,.primary{background:#79edce;color:#08251f;border-color:transparent}.done i{color:#79edce;border-color:#79edce}article{border:1px solid #304854;background:#122630;border-radius:20px;overflow:hidden;box-shadow:0 20px 45px #0002}section{padding:36px 42px}h1{margin:10px 0;font-size:clamp(28px,4vw,42px);line-height:1.13;letter-spacing:-1.5px}h2{font-size:19px;margin:22px 0 4px}p,small{color:#acc1cb}p{margin:10px 0 20px;max-width:60ch}small{font-size:14px}.tag{font-size:12px;letter-spacing:2px;font-weight:700;text-transform:uppercase}footer{border-top:1px solid #304854;padding:20px 42px}button,input,select{font:inherit;color:inherit;border-radius:9px;border:1px solid #3d5966;padding:11px 15px;background:#0c1d26}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(1.12)}button:disabled{opacity:.55}input:not([type=checkbox]),select{display:block;width:100%;margin-top:6px}input[type=checkbox]{accent-color:#79edce;width:18px;height:18px;vertical-align:middle}label{display:block;margin:16px 0;font-size:15px}button:focus-visible,input:focus,select:focus{outline:2px solid #79edce;outline-offset:2px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.hero{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:24px}.hero svg{width:100%;max-height:280px}.step{display:flex;align-items:center;gap:13px;padding:7px 0}.step b{color:#79edce;font-size:18px}#notice{padding:14px 24px;background:#493629;color:#ffdaaf;margin:0;max-width:none}.device{padding:14px;border:1px solid #385462;border-radius:10px;margin:12px 0}.device small{display:block;overflow-wrap:anywhere}.bottom{margin:18px 0 40px}.bottom small{font-size:13px}[hidden]{display:none!important}@media(max-width:670px){section,footer{padding:22px}nav{margin:20px 0;gap:5px}nav span{flex-direction:column;font-size:11px;gap:4px}nav b{display:none}.cols,.hero{grid-template-columns:1fr}.hero svg{display:none}footer button{font-size:14px;padding:10px}.row{flex-wrap:wrap}header{padding:16px 0}}
+</style>
+<header><strong>Cam<em>Pi</em></strong><a href="/cameras?dashboard=1">Camera dashboard ↗</a></header>
+<main><nav aria-label="Setup progress"><span><i>1</i>Welcome</span><b></b><span><i>2</i>Settings</span><b></b><span><i>3</i>Discovery</span><b></b><span><i>4</i>Adoption</span><b></b><span><i>5</i>Finish</span></nav>
+<p @LABONLY@><strong>Virtual lab · @LAN@</strong> — Use test passwords only. Simulated cameras support discovery and adoption. SSH and Wi-Fi setup require physical cameras.</p><article><form id="wizard" autocomplete="off">
+<section class="hero"><div><div class="tag">First-time setup</div><h1>Welcome to CamPi</h1><p>Connect your cameras, check live video and start monitoring from one local dashboard.</p>
+<div class="step"><b>✓</b> Plug cameras into Ethernet and power.</div><div class="step"><b>✓</b> Use a test login in the lab or your camera login on a real Pi.</div><div class="step"><b>✓</b> Keep the camera serial numbers nearby.</div><p>Allow CamPi to read its own IP address, subnet and gateway, then look for cameras when you choose Find cameras. This checks the Pi’s network, even when you use a Mac or iPad.</p></div>
+<svg viewBox="0 0 300 270" aria-hidden="true"><defs><pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.2" fill="#345361"/></pattern><linearGradient id="case" x2=".8" y2="1"><stop stop-color="#efffff"/><stop offset="1" stop-color="#82abb4"/></linearGradient><radialGradient id="lens"><stop stop-color="#255763"/><stop offset=".5" stop-color="#0b1b29"/><stop offset="1" stop-color="#3b6570"/></radialGradient></defs>
+<rect width="300" height="270" fill="url(#dots)"/><circle cx="146" cy="133" r="113" fill="#16363e" stroke="#23505a"/><ellipse cx="146" cy="228" rx="78" ry="12" fill="#081a22"/><path d="M135 174h22v43h-22z" fill="#7a9fa9"/><rect x="91" y="211" width="110" height="16" rx="8" fill="url(#case)"/><rect x="80" y="46" width="138" height="141" rx="32" fill="#527580"/><rect x="74" y="41" width="137" height="141" rx="32" fill="url(#case)"/><circle cx="142" cy="105" r="48" fill="#102633"/><circle cx="142" cy="105" r="38" fill="url(#lens)" stroke="#739ca4" stroke-width="2"/><circle cx="142" cy="105" r="21" fill="#091722" stroke="#459895"/><circle cx="133" cy="95" r="6" fill="#b3ffed"/><circle cx="142" cy="165" r="4" fill="#0c695a"/><circle cx="212" cy="170" r="28" fill="#79edce" stroke="#122630" stroke-width="5"/><path d="M201 170l8 8 15-17" stroke="#103f3d" stroke-width="4" stroke-linecap="round" fill="none"/></svg></section>
+<section hidden><div class="tag">Controller · @CONTROLLER@</div><h1>Camera settings</h1>
+<div class="step"><strong>Camera network</strong><p id="detected" aria-live="polite"></p></div>
+<small>CamPi supports /24 networks. The gateway is the router on this subnet. Enter the address alone, without /24.</small><p>Use an isolated, wired network. Older AXIS cameras receive new account passwords over plain HTTP.</p>
+<div class="cols"><label>Administrator username<input id="admin" value="root" required maxlength="64"></label><label>Power frequency for factory setup<select id="hz"><option value="60Hz">60 Hz</option><option value="50Hz">50 Hz</option></select></label></div>
+<div @REALONLY@><label><input type="checkbox" id="ssh"> Enable SSH monitoring with a restricted key</label><small>Requires root. Supported cameras may restart briefly.</small>
+<div id="wireless" hidden><label><input type="checkbox" id="wifi"> Configure Wi-Fi for compatible wired cameras</label>
+<div id="network" hidden><small>M1034-W · firmware 5.51 · 2.4 GHz WPA-PSK. Credentials are stored locally on the Pi in a private file.</small>
+<label id="reuseLabel"><input type="checkbox" id="reuse"> Reuse saved Wi-Fi settings</label>
+<div id="fields"><div class="cols"><label>Network name (SSID)<input id="ssid" maxlength="32"></label><label>Gateway IPv4 on @LAN@<input id="gateway" placeholder="Router address"></label></div>
+<label>Wi-Fi passphrase<input id="passphrase" type="password" autocomplete="new-password" maxlength="63"></label>
+<label><input type="checkbox" id="save"> Save or replace the Wi-Fi profile on this Pi</label></div></div></div></div></section>
+<section hidden><div class="tag">Local network</div><h1>Choose a camera</h1><p>Match the serial number on the camera. Already registered cameras are skipped.</p><div id="list"></div></section>
+<section hidden><div class="tag" id="identity"></div><h1>Adopt camera</h1><p id="details"></p>
+<label>Camera name<input id="name" maxlength="40" required placeholder="Enter a unique name"></label>
+<label><span id="login"></span><input type="password" required id="adminpw" autocomplete="off"></label>
+<label id="confirmation">Confirm new root password<input type="password" id="again" autocomplete="new-password"></label>
+<div id="existing"><small>CamPi creates a unique Viewer password if the account is missing.</small><label><input type="checkbox" id="manual"> This camera already has an axispi Viewer</label>
+<label id="viewerLabel">Existing axispi Viewer password<input id="viewer" type="password" autocomplete="off"></label></div>
+<label id="reserveLabel"><input type="checkbox" id="reserved"> I reserved this camera’s address for Wi-Fi. Keep Ethernet on DHCP.</label>
+<label><input type="checkbox" id="confirmed" required> I verified the serial number and approve these changes.</label></section>
+<section hidden><div class="tag">Video verified</div><h1>Camera adopted</h1><p id="result"></p><button type="button" id="another">Add another camera</button></section>
+<p id="notice" hidden role="alert"></p><footer><button type="button" id="back">Back</button><span id="local"><small>Controller · @CONTROLLER@</small></span><button class="primary" id="next">Allow local network access →</button></footer></form></article>
+<div class="row bottom"><small>CamPi · Local setup</small><a href="/cameras/discover">Advanced discovery ↗</a></div></main>
+<div id="config" hidden data-ticket="@TICKET@" data-saved="@PROFILE@"></div>
+<script>
+const el=id=>document.getElementById(id), val=id=>el(id).value, on=id=>el(id).checked;
+let ticket=el('config').dataset.ticket,saved=el('config').dataset.saved==='yes',stage=0,cam,busy=false;
+const screens=[...document.querySelectorAll('section')];
+const show=(id,visible)=>el(id).hidden=!visible;
+const error=message=>{el('notice').textContent=message;show('notice',!!message)};
+const reset=()=>{for(const id of ['adminpw','again','viewer','name'])el(id).value='';for(const id of ['manual','confirmed','reserved'])el(id).checked=false};
+function update(){
+ show('wireless',on('ssh'));show('network',on('wifi'));show('reuseLabel',saved);show('fields',!saved||!on('reuse'));
+ show('viewerLabel',on('manual'));show('reserveLabel',on('ssh')&&on('wifi'));
+ for(const s of screens)for(const input of s.querySelectorAll('input, select'))input.disabled=!!input.closest('[hidden]');
+}
+function page(n){
+ stage=n;error('');screens.forEach((s,i)=>s.hidden=i!==n);
+ document.querySelectorAll('nav span').forEach((s,i)=>{s.className=i===n?'active':i<n?'done':'';s.querySelector('i').textContent=i<n?'✓':i+1});
+ show('back',n>0&&n<4);show('local',n===0||n===4);
+ el('next').textContent=['Allow local network access →','Find cameras →','Scan again','Verify video and adopt','Open dashboard →'][n];
+ update();window.scrollTo(0,0)
+}
+async function api(op,data={}){
+ const res=await fetch('/cameras/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,ticket,...data})});
+ if(!res.ok)throw Error('Request failed. Reload setup and check the controller.');
+ const body=await res.json();if(body.ticket)ticket=body.ticket;if(body.error)throw Error(body.error);return body
+}
+function select(r){
+ cam=r;reset();el('identity').textContent=r.ip+' · '+r.mac;
+ el('details').textContent=r.name+(r.factory?' · Set a new root password and '+val('hz')+'.':'')+(on('ssh')?' · SSH monitoring enabled.':'');
+ el('login').textContent=r.factory?'New root password':'Current camera password for '+val('admin');
+ show('confirmation',r.factory);show('existing',!r.factory);page(3)
+}
+async function scan(){
+ page(2);const list=el('list');list.textContent='Scanning the camera LAN…';
+ const data=await api('find',{permission:'yes'});list.replaceChildren();
+ if(!data.devices.length)list.textContent='No new verified cameras. Check Ethernet and power, then scan again.';
+ for(const r of data.devices){
+ const row=document.createElement('div'),info=document.createElement('div'),sub=document.createElement('small'),btn=document.createElement('button');
+ row.className='row device';info.textContent=r.name;sub.textContent=r.ip+' · '+r.mac;info.append(sub);
+ btn.type='button';btn.textContent='Select →';btn.onclick=()=>select(r);row.append(info,btn);list.append(row)
+ }
+}
+el('reuse').checked=saved;el('wizard').onchange=update;
+el('back').onclick=()=>{reset();page(stage-1)};
+el('another').onclick=()=>{page(2);el('wizard').requestSubmit()};
+el('wizard').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;busy=true;error('');
+ for(const b of ['back','next','another'])el(b).disabled=true;
+ try{
+ if(stage===0){
+ const net=await api('find',{permission:'yes',inspect:'yes'});
+ el('detected').textContent='Pi '+net.ip+' ('+net.device+') · Subnet '+net.network+' · Mask '+net.mask+' · '+(net.gateway?'Gateway '+net.gateway:'No unique gateway detected on this interface');
+ if(!val('gateway'))el('gateway').value=net.gateway;
+ el('gateway').dataset.prefix=net.network.split('.').slice(0,3).join('.');
+ el('gateway').dataset.controller=net.ip;
+ return page(1)
+ }
+ if(stage===4){location.href='/cameras?dashboard=1';return}
+ if(stage===1){
+ if(on('ssh')&&val('admin').trim()!=='root')throw Error('SSH monitoring requires root.');
+ if(on('ssh')&&on('wifi')&&!(saved&&on('reuse'))){
+ const gw=val('gateway').trim(), {prefix,controller}=el('gateway').dataset;
+ const last=Number(gw.split('.')[3]);
+ if(!Number.isInteger(last)||last<1||last>254||gw!==prefix+'.'+last||gw===controller)throw Error('Enter the router IP on '+prefix+'.0/24. Leave off the subnet mask and use a different address from the Pi.');
+ if(!on('save'))throw Error('Confirm saving the Wi-Fi profile.');
+ await api('profile',{ssid:val('ssid'),gateway:val('gateway'),passphrase:val('passphrase'),confirmed:'yes'});
+ saved=true;el('reuse').checked=true;el('passphrase').value=''
+ }
+ }
+ if(stage===1||stage===2)return await scan();
+ if(stage===3){
+ if(cam.factory&&val('again')!==val('adminpw'))throw Error('The new passwords must match.');
+ if(on('ssh')&&on('wifi')&&!on('reserved'))throw Error('Confirm the Wi-Fi reservation first.');
+ el('next').textContent='Verifying…';
+ const data=await api('join',{mac:cam.mac,ip:cam.ip,name:val('name'),admin:val('admin'),adminpw:val('adminpw'),again:val('again'),hz:val('hz'),factory:cam.factory?'yes':'no',ssh:on('ssh')?'yes':'no',wifi:on('ssh')&&on('wifi')?'yes':'no',reserved:on('reserved')?'yes':'no',confirmed:on('confirmed')?'yes':'no',viewer:on('manual')?val('viewer'):''});
+ if(!data.ok)throw Error(data.result);
+ reset();el('result').textContent=data.result;page(4)
+ }
+ }catch(ex){if(stage===2)el('list').textContent='';error(ex.message)}
+ finally{busy=false;for(const b of ['back','next','another'])el(b).disabled=false;if(stage===3)el('next').textContent='Verify video and adopt'}
+};
+page(0)
+</script></html>

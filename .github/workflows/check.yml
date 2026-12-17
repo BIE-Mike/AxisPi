@@ -30,15 +30,15 @@ jobs:
           ./install.sh --check
           printf '10.83.29.10\n02AA00000009\nINSTALL\n' | ./install.sh > "$RUNNER_TEMP/install.log" || {
             grep -v PIN "$RUNNER_TEMP/install.log" | tail -30
-            sudo journalctl -u axis-nodered -u axis-inventory -u axis-ipad -n 30
+            sudo journalctl -u campi-nodered -u campi-inventory -u campi-ipad -n 30
             exit 1
           }
-          curl -fsS http://127.0.0.1:1880/cameras | grep -q 'AXIS camera health'
-          curl -fsS --max-time 35 http://127.0.0.1:1880/cameras/discover | grep -q 'AXIS discovery'
-          sudo test -s /run/axis-performance/index.html
+          curl -fsS http://127.0.0.1:1880/cameras | grep -q 'CamPi camera health'
+          curl -fsS --max-time 35 http://127.0.0.1:1880/cameras/discover | grep -q 'CamPi discovery'
+          sudo test -s /run/campi-performance/index.html
           test "$(curl -ks -o /dev/null -w '%{http_code}' https://127.0.0.1:8443/)" = 403
           if ./install.sh --check; then exit 1; fi
           sudo bash tools/lean.sh apply
           test "$(systemctl get-default)" = multi-user.target
           sudo bash tools/lean.sh restore
-          sudo test ! -d /var/lib/axispi-lean
+          sudo test ! -d /var/lib/campi-lean

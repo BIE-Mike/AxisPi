@@ -16,9 +16,9 @@ with tempfile.TemporaryDirectory() as tmp:
     for n in json.loads(flow):
         if n['type']=='function':
             subprocess.run(['node','--check'], input='async function f(msg){'+n['func']+'}',text=True,check=True)
-    for path in ['performance.html','live/index.html']:
+    for path in ['performance.html','live/index.html','setup.html']:
         script = re.search(r'<script>(.*?)</script>',(build/path).read_text(),re.S)[1]
         subprocess.run(['node','--check'], input=script,text=True,check=True)
-        if path=='performance.html':
+        if path in ('performance.html','setup.html'):
             assert base64.b64encode(hashlib.sha256(script.encode()).digest()).decode() in flow
     print('PASS deployment, JavaScript and graph policy')

@@ -9,10 +9,11 @@ with tempfile.TemporaryDirectory() as tmp:
     root.mkdir()
     for d in ('data','private','live'):
         (root/d).mkdir()
-    for name in (*u.FILES,'package-lock.json','package.json','fleet.py','performance.html'):
+    for name in (*u.FILES,'telemetry.py','package-lock.json','package.json','fleet.py','performance.html'):
         if name=='schedule.py':continue
         text=u.git(repo,'show',u.LEGACY+':runtime/'+name.removeprefix('data/'))
         (root/name).write_text(text.replace('192.0.2.','10.1.2.').replace('020000000017','02AA00000001'))
+    (root/'data/controller-ip').write_text('10.1.2.2')
     (root/'data/fleet.json').write_text('[]')
     (root/'live/token').write_text('fixture')
     protected=u.fingerprint(root)
@@ -25,7 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
     except RuntimeError:pass
     else:raise AssertionError('missed conflict')
     orig={n:u.read(root/n) for n in changes}
-    with patch.object(u,'active',side_effect=lambda n:n=='axis-nodered.service'),patch.object(u,'ctl'),patch.object(u.sp,'check_output',return_value=str(root)),patch.object(u.sp,'run'),patch.object(u,'verify',side_effect=RuntimeError('health failure')):
+    with patch.object(u,'active',side_effect=lambda n:n=='campi-nodered.service'),patch.object(u,'ctl'),patch.object(u.sp,'check_output',return_value=str(root)),patch.object(u.sp,'run'),patch.object(u,'verify',side_effect=RuntimeError('health failure')):
         try:u.transaction(root,changes,Path(tmp))
         except RuntimeError as e:assert str(e)=='health failure'
         else:raise AssertionError('expected rollback')

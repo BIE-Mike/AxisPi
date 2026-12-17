@@ -1,5 +1,5 @@
 [Unit]
-Description=Check AXIS monitoring every minute
+Description=Check CamPi monitoring every minute
 [Timer]
 OnActiveSec=10s
 OnUnitActiveSec=60s

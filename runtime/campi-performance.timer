@@ -1,5 +1,5 @@
 [Unit]
-Description=AXIS minute performance history
+Description=CamPi minute performance history
 [Timer]
 OnBootSec=30
 OnCalendar=*-*-* *:*:30

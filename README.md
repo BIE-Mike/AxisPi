@@ -1,23 +1,27 @@
-# AxisPi
+# CamPi
 
 A Raspberry Pi health dashboard and local iPad viewer for compatible AXIS network cameras. Built to answer a practical question when a feed disappears — can the camera still deliver a fresh frame?
 
 The controller checks HTTP and RTSP, compares the local neighbor entry with inventory, authenticates to VAPIX and decodes video. A separate viewer streams JPEG frames to Safari. You can view up to seven feeds per page alongside health and controls, rearrange tiles and tap one for a larger view.
+
+## Existing AxisPi controllers
+
+Follow the [migration and rollback guide](docs/migration.md). Use the migration tool on existing installations. The installer is for new hosts only.
 
 ## Fresh Pi installer
 
 See the [step-by-step installation and camera setup](docs/install.md) for requirements, viewer pairing and troubleshooting. Start on a fresh 64-bit Pi with a normal sudo-capable login.
 
 ```sh
-git clone https://github.com/BIE-Mike/AxisPi.git
-cd AxisPi
+git clone https://github.com/BIE-Mike/CamPi.git
+cd CamPi
 ./install.sh --check
 ./install.sh
 ```
 
 For a dedicated headless Pi, see the [optional lean profile](docs/install.md#optional-lean-profile) before running `./install.sh --lean`.
 
-Use discovery or manual enrollment with existing camera addresses. The installer starts empty. It does not change camera settings.
+The [first-run wizard](docs/install.md#guided-camera-setup) can discover cameras, initialize supported factory devices, create Viewer logins and configure optional SSH monitoring and camera Wi-Fi. Skip it to start with an empty inventory.
 
 ## Project resources
 

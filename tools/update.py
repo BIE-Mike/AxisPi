@@ -4,15 +4,15 @@ import base64, argparse, ast, fcntl, hashlib, ipaddress, json, os, re, shutil
 import subprocess as sp
 import tempfile, time, urllib.request
 
-URL = 'https://github.com/BIE-Mike/AxisPi.git'
+URL = 'https://github.com/BIE-Mike/CamPi.git'
 LEGACY = '08d2e3f8aeb9967ec839054fe3bff9ae9fdd6f15'
 INSTALL = 'e97850eaef5c049720221b7b17abeaa0f493c223'
 PAGED = '42400f5073105e4c6bb5b30f18e437a97b62994e'
 FILES = ('fleet_check.py','fleet_auth.py','fleet_frame.py','guard.py','inventory.py',
          'ipad_live.py','live/index.html','performance.py','schedule.py','data/flows.json')
-MARK = '.axispi-version'
-UNITS = ('axis-monitor-guard.timer','axis-performance.timer','axis-ipad.service',
-         'axis-inventory.service','axis-nodered.service')
+MARK = '.campi-version'
+UNITS = ('campi-readings.timer','campi-monitor-guard.timer','campi-performance.timer','campi-ipad.service',
+         'campi-inventory.service','campi-nodered.service')
 PROTECTED = ('private','data/viewers','data/fleet.json','data/settings.js',
              'live/token','live/pin','live/server.key','live/server.crt')
 
@@ -56,12 +56,17 @@ def plan(root, repo, target):
     ipaddress.IPv4Network(prefix+'0/24')
     require(isinstance(json.loads(read(root/'data/fleet.json')),list),'Inventory missing')
     for package in ('package-lock.json','package.json'):
-        require(read(root/package)==git(repo,'show',target+':runtime/'+package),
+        require(read(root/package).replace('"name": "axis-runtime"', '"name": "campi-runtime"',1)==git(repo,'show',target+':runtime/'+package),
                 'Dependency change requires manual review')
     for folder in ('data','live','private'):
         require((root/folder).is_dir() and not (root/folder).is_symlink(),'Unsafe directory '+folder)
     changes={}
-    for name in FILES:
+    files=list(FILES)
+    extras=('setup.html','web_setup.py','first_run.py','wifi_adopt.py','ssh_enroll.py','telemetry.py','ssh_collect.py')
+    if git(repo,'ls-tree',target,'--','runtime/setup.html'):
+        require((root/'data/controller-ip').is_file(),'Wizard update requires a configured controller-ip. Review migration first.')
+        files.extend(extras)
+    for name in files:
         src='runtime/'+name.removeprefix('data/')
         def source(rev):
             if not git(repo,'ls-tree',rev,'--',src):
@@ -89,7 +94,13 @@ def plan(root, repo, target):
             nodes=json.loads(current)
             by_id={n['id']:n for n in nodes}
             old,new=({n['id']:n for n in json.loads(s)} for s in (before,after))
-            require(old.keys()==new.keys() and len(by_id)==len(nodes),'Flow layout needs review')
+            added=new.keys()-old.keys()
+            require(old.keys()<=new.keys() and added<={'setupget','setuppost'} and len(by_id)==len(nodes),'Flow layout needs review')
+            for key in sorted(added):
+                require(key not in by_id or by_id[key]==new[key],'Custom setup route conflict')
+                if key not in by_id:
+                    nodes.append(new[key])
+                old[key]=new[key]
             for key,node in new.items():
                 if key=='perfheaders':
                     # Keep the local graph template and its matching CSP together.
@@ -160,7 +171,7 @@ def verify(root,units,protected,started):
                     'http://127.0.0.1:1880/cameras',timeout=4) as response:
                 page=response.read()
             status=json.loads((root/'data/ipad-health.json').read_text())
-            if (b'AXIS camera health' in page and status['checked']>=started
+            if (b'CamPi camera health' in page and status['checked']>=started
                     and len(status['devices'])==len(json.loads((root/'data/fleet.json').read_text()))
                     and all(active(u) for u in units)):
                 require(fingerprint(root)==protected,'Protected files changed during update')
@@ -174,8 +185,8 @@ def verify(root,units,protected,started):
 def transaction(root,changes,store):
     require(root.owner()==__import__('getpass').getuser() and os.geteuid()!=0,
             'Run as the non-root service owner')
-    wd=sp.check_output(['systemctl','show','axis-nodered','-p','WorkingDirectory','--value'],text=True).strip()
-    require(Path(wd)==root and active('axis-nodered.service'),'Different or inactive controller')
+    wd=sp.check_output(['systemctl','show','campi-nodered','-p','WorkingDirectory','--value'],text=True).strip()
+    require(Path(wd)==root and active('campi-nodered.service'),'Different or inactive controller')
     sp.run(['sudo','-n','true'],check=True)
     units=[u for u in UNITS if active(u)]
     original={name:read(root/name) for name in changes}
@@ -185,7 +196,7 @@ def transaction(root,changes,store):
     writing=False
     try:
         ctl('stop',units)
-        for u in ('axis-performance.service','axis-monitor-guard.service'):
+        for u in ('campi-readings.service','campi-performance.service','campi-monitor-guard.service'):
             for _ in range(50):
                 if not active(u):
                     break
@@ -228,8 +239,8 @@ def main():
     options.add_argument('--rollback',metavar='BACKUP_ID')
     args=parser.parse_args()
     os.umask(0o077)
-    root=Path.home()/'axis-runtime'
-    store=Path.home()/'.axispi-updates'
+    root=Path.home()/'campi-runtime'
+    store=Path.home()/'.campi-updates'
     store.mkdir(mode=0o700,exist_ok=True)
     require(not store.is_symlink() and store.stat().st_mode & 0o077==0,'Backup directory must be private')
     with (store/'lock').open('a') as lock:
@@ -237,7 +248,7 @@ def main():
         if args.rollback:
             require(re.fullmatch('before-[a-z0-9_]+',args.rollback),'Invalid backup ID')
             changes=json.loads((store/args.rollback/'code.json').read_text())
-            require(set(changes)<=set(FILES+(MARK,)),'Unexpected rollback file')
+            require(set(changes)<=set(FILES+('setup.html','web_setup.py','first_run.py','wifi_adopt.py','ssh_enroll.py','telemetry.py','ssh_collect.py',MARK,)),'Unexpected rollback file')
             require(all(not (root/n).is_symlink() for n in ('data','private','live')),'Unsafe path')
         else:
             with tempfile.TemporaryDirectory(dir=store) as tmp:

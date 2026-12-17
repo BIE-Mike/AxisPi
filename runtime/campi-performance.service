@@ -1,10 +1,10 @@
 [Unit]
-Description=AXIS local performance sampling
+Description=CamPi local performance sampling
 [Service]
 Type=oneshot
-User=axispi
-WorkingDirectory=/home/axispi/axis-runtime
-RuntimeDirectory=axis-performance
+User=campi
+WorkingDirectory=/home/campi/campi-runtime
+RuntimeDirectory=campi-performance
 RuntimeDirectoryPreserve=yes
 UMask=0077
 ExecStart=/usr/bin/python3 -B performance.py

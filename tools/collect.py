@@ -31,5 +31,5 @@ if not slots or not all(1<=x<=254 for x in slots):
  sys.exit('Pass the approved camera address suffixes, e.g. collect.py 42 43')
 with cf.ThreadPoolExecutor(3) as pool:
  data=dict(zip(['192.0.2.'+str(n) for n in slots],pool.map(probe,slots)))
-sp.run(['/usr/bin/ssh','-T','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8','axis-controller','cd axis-runtime && python3 -B telemetry.py'],input=json.dumps(data),text=True,timeout=25,check=True)
+sp.run(['/usr/bin/ssh','-T','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=8','campi-controller','cd campi-runtime && python3 -B telemetry.py'],input=json.dumps(data),text=True,timeout=25,check=True)
 

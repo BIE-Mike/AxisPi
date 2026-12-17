@@ -2,9 +2,9 @@
 # Fresh installs only. Run from a reviewed checkout as your normal Pi login.
 set -euo pipefail
 cd "$(dirname "$0")"
-base=/home/axispi/axis-runtime
-units=(axis-nodered.service axis-inventory.service axis-performance.service axis-performance.timer axis-ipad.service)
-fail(){ echo "AxisPi: $*" >&2; exit 1; }
+base=/home/campi/campi-runtime
+units=(campi-readings.timer campi-readings.service campi-nodered.service campi-inventory.service campi-performance.service campi-performance.timer campi-ipad.service)
+fail(){ echo "CamPi: $*" >&2; exit 1; }
 [[ ${1:-} != --help ]] || { echo 'Usage: ./install.sh [--check|--lean]  (fresh 64-bit Debian/Ubuntu Pi, normal login with sudo)'; exit 0; }
 [[ $# == 0 || ( $# == 1 && ( $1 == --check || $1 == --lean ) ) ]] || fail 'Unknown option'
 [[ $EUID != 0 ]] || fail 'Run as your normal login. The installer requests sudo when needed.'
@@ -16,13 +16,14 @@ case "$(uname -m)" in
 esac
 [[ $(getconf LONG_BIT) == 64 ]] || fail 'Use a 64-bit userland'
 for tool in ip sudo python3 ss; do command -v "$tool" >/dev/null || fail "Missing $tool"; done
-getent passwd axispi >/dev/null && fail 'Existing axispi account. Refusing to overwrite.'
-[[ ! -e /home/axispi && ! -L /home/axispi ]] || fail 'Existing service directory'
+[[ ! -e /home/axispi/axis-runtime && ! -e /etc/systemd/system/axis-nodered.service ]] || fail 'Existing AxisPi deployment. See docs/migration.md.'
+getent passwd campi >/dev/null && fail 'Existing campi account. Refusing to overwrite.'
+[[ ! -e /home/campi && ! -L /home/campi ]] || fail 'Existing service directory'
 for unit in "${units[@]}"; do
  if systemctl cat "$unit" >/dev/null 2>&1; then fail "Existing unit $unit"; fi
 done
 [[ -z $(ss -Hlt 'sport = :1880 or sport = :18792') ]] || fail 'Dashboard or discovery port in use'
-echo "AxisPi • $(hostname) • $arch • operator $(id -un)"
+echo "CamPi • $(hostname) • $arch • operator $(id -un)"
 ip -o -4 addr show scope global
 if [[ ${1:-} == --check ]]; then echo 'Host checks passed. No changes.'; exit 0; fi
 read -rp 'Pi IPv4 address on the camera LAN (private /24): ' addr
@@ -37,7 +38,7 @@ PY
 if [[ -n $tablet ]]; then
  [[ -z $(ss -Hlt 'sport = :8443') ]] || fail 'Viewer port in use'
 fi
-echo 'Installs system packages, creates axispi, and starts local monitoring. No camera settings are written.'
+echo 'Installs system packages, creates campi, and starts local monitoring. Camera changes require selection and confirmation in setup.'
 if [[ ${1:-} == --lean ]]; then
  echo 'Dedicated headless mode disables cellular modem management, UDisks and login news. No desktop boot.'
 fi
@@ -45,14 +46,14 @@ read -rp 'Type INSTALL to proceed: ' yes
 [[ $yes == INSTALL ]] || fail 'Cancelled'
 sudo -v
 sudo apt-get update
-sudo apt-get install -y --no-install-recommends python3-av python3-pil avahi-daemon avahi-utils iputils-ping openssl ca-certificates curl
-/usr/bin/python3 -c 'import av, PIL'
+sudo apt-get install -y --no-install-recommends python3-paramiko openssh-client python3-av python3-pil avahi-daemon avahi-utils iputils-ping openssl ca-certificates curl
+/usr/bin/python3 -c 'import av, PIL, paramiko'
 if ! command -v npm >/dev/null; then sudo apt-get install -y --no-install-recommends npm; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 umask 077
 python3 -B tools/bootstrap.py "$tmp/site" "$addr" "$tablet"
-# Keep the Node runtime local to AxisPi and run npm without elevated privileges.
+# Keep the Node runtime local to CamPi and run npm without elevated privileges.
 (
  cd "$tmp/site"
  npm install --prefix node --ignore-scripts --no-audit --no-fund "node-linux-$arch@22"
@@ -69,29 +70,35 @@ python3 -B tools/bootstrap.py "$tmp/site" "$addr" "$tablet"
   python3 -c 'import secrets; print("%08d"%secrets.randbelow(10**8))' > live/pin
  fi
 )
-sudo useradd --system --user-group --create-home --home-dir /home/axispi --shell /usr/sbin/nologin axispi
-sudo chmod 700 /home/axispi
+sudo useradd --system --user-group --create-home --home-dir /home/campi --shell /usr/sbin/nologin campi
+sudo chmod 700 /home/campi
 sudo cp -a "$tmp/site" "$base"
-sudo chown -R axispi:axispi "$base"
-sed "s|ExecStart=/usr/bin/node |ExecStart=$base/bin/node |" runtime/axis-nodered.service > "$tmp/axis-nodered.service"
-sudo install -m644 "$tmp/axis-nodered.service" runtime/axis-{inventory.service,performance.service,performance.timer} /etc/systemd/system/
-services=(axis-nodered.service axis-inventory.service axis-performance.timer)
+sudo chown -R campi:campi "$base"
+sed "s|ExecStart=/usr/bin/node |ExecStart=$base/bin/node |" runtime/campi-nodered.service > "$tmp/campi-nodered.service"
+sudo install -m644 "$tmp/campi-nodered.service" runtime/campi-{readings.service,readings.timer,inventory.service,performance.service,performance.timer} /etc/systemd/system/
+services=(campi-readings.timer campi-nodered.service campi-inventory.service campi-performance.timer)
 if [[ -n $tablet ]]; then
- sudo install -m644 "$tmp/site/axis-ipad.service" /etc/systemd/system/
- services+=(axis-ipad.service)
+ sudo install -m644 "$tmp/site/campi-ipad.service" /etc/systemd/system/
+ services+=(campi-ipad.service)
 fi
 sudo systemctl daemon-reload
-sudo systemctl enable --now avahi-daemon.service "${services[@]}"
-sudo systemctl start axis-performance.service
+sudo systemctl enable --now avahi-daemon.service
+monitor=/home/campi/.ssh/campi-monitor
+sudo install -d -m700 -o campi -g campi /home/campi/.ssh "$monitor" "$base/data/ssh-enroll"
+sudo -u campi ssh-keygen -q -t rsa -b 3072 -N '' -C campi-readings -f "$monitor/readings"
+sudo -u campi cp "$monitor/readings.pub" "$base/data/ssh-enroll/"
+sudo systemctl enable --now "${services[@]}"
+sudo systemctl start campi-performance.service
 for i in {1..60}; do
- if curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:1880/cameras 2>/dev/null | grep -q 'AXIS camera health'; then break; fi
+ if curl --noproxy '*' -fsS --max-time 3 http://127.0.0.1:1880/cameras 2>/dev/null | grep -q 'CamPi camera health'; then break; fi
  sleep 2
 done
-curl --noproxy '*' -fsS --max-time 5 http://127.0.0.1:1880/cameras | grep -q 'AXIS camera health' || fail 'Check sudo journalctl -u axis-nodered -n 50'
+curl --noproxy '*' -fsS --max-time 5 http://127.0.0.1:1880/cameras | grep -q 'CamPi camera health' || fail 'Check sudo journalctl -u campi-nodered -n 50'
 sudo systemctl is-active "${services[@]}"
 echo "Workstation tunnel: ssh -N -L 127.0.0.1:11880:127.0.0.1:1880 $(id -un)@$addr"
-echo 'Open http://127.0.0.1:11880/cameras and select Scan for AXIS devices.'
-echo "Manual enrollment on Pi: sudo -u axispi /usr/bin/python3 $base/enroll.py"
+echo 'Open http://127.0.0.1:11880/cameras/setup to begin the browser wizard.'
+echo "Optional console fallback: sudo -u campi /usr/bin/python3 -B $base/first_run.py"
+echo "Manual enrollment on Pi: sudo -u campi /usr/bin/python3 $base/enroll.py"
 if [[ -n $tablet ]]; then
  echo "Viewer https://$addr:8443 — verify certificate before pairing"
  openssl x509 -in "$tmp/site/live/server.crt" -noout -fingerprint -sha256

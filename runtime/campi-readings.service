@@ -1,0 +1,13 @@
+[Unit]
+Description=CamPi restricted camera readings
+After=network-online.target
+[Service]
+Type=oneshot
+User=campi
+WorkingDirectory=/home/campi/campi-runtime
+ExecStart=/usr/bin/python3 -B /home/campi/campi-runtime/ssh_collect.py --publish
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/home/campi/campi-runtime/data
+UMask=0077

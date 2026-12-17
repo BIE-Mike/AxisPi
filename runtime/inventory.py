@@ -1,3 +1,13 @@
+try:
+ import ssh_enroll, wifi_adopt
+except ModuleNotFoundError as error:
+ if error.name not in ('ssh_enroll','wifi_adopt'):raise
+ ssh_enroll=wifi_adopt=None
+
+def enroll_monitor(device,admin,result):
+ if ssh_enroll is None:return result
+ return ssh_enroll.schedule(device,admin,result)
+
 import urllib.parse
 import provision
 from fleet import *
@@ -9,7 +19,7 @@ from viewer import frame
 token=secrets.token_urlsafe()
 cache={}
 def page(body):
- return """<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>AXIS discovery</title><style>body{max-width:870px;margin:5vh auto;padding:16px;background:#10212b;color:#eef5fa;font:16px/1.5 system-ui}article{background:#1b3442;padding:18px;margin:12px 0;border-radius:12px}input,select,button{padding:10px;border-radius:5px;border:none;font:inherit;margin:6px;max-width:90%}button{background:#aee8ef;cursor:pointer}small,summary,a{color:#92dfdb}label{display:block;margin-top:10px}h2{font-size:19px;margin:0}</style><a href="/cameras">← Camera dashboard</a><h1>AXIS discovery</h1>"""+body
+ return """<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>CamPi discovery</title><style>body{max-width:870px;margin:5vh auto;padding:16px;background:#10212b;color:#eef5fa;font:16px/1.5 system-ui}article{background:#1b3442;padding:18px;margin:12px 0;border-radius:12px}input,select,button{padding:10px;border-radius:5px;border:none;font:inherit;margin:6px;max-width:90%}button{background:#aee8ef;cursor:pointer}small,summary,a{color:#92dfdb}label{display:block;margin-top:10px}h2{font-size:19px;margin:0}</style><a href="/cameras">← Camera dashboard</a><h1>CamPi discovery</h1>"""+body
 def form(action):
  return f'<form method="post" action="/cameras/discover" autocomplete="off"><input type="hidden" name="ticket" value="{token}"><input type="hidden" name="op" value="{action}">'
 ROOT_PAGE='/pwdroot/pwdRoot.shtml'
@@ -168,6 +178,10 @@ def enable_camera_ssh(record,admin):
  except urllib.error.HTTPError as e:return 'SSH setup HTTP error '+str(e.code)+'. Check administrator access.'
  except Exception:return 'SSH setup unverified. Check the camera and retry from discovery.'
 
+def wifi_option():
+ if not wifi_adopt or not wifi_adopt.profile.exists():return ''
+ return '<label><input type="checkbox" name="wifi_profile" value="yes">Apply saved Wi-Fi via SSH on wired M1034-W. Confirm this address is reserved for wireless use.</label>'
+
 def ssh_form(r):
  return '<details><summary>Enable SSH</summary>'+form('adopt')+f"""
  <input type="hidden" name="slot" value="ssh">
@@ -176,7 +190,7 @@ def ssh_form(r):
  <label>Administrator<input name="admin" value="root" required></label>
  <label>Current administrator password<input name="adminpw" type="password" required autocomplete="off"></label>
  <label><input type="checkbox" name="confirmed" value="yes" required>I verified the serial and want to enable remote shell access. Firmware 5.51 will restart this camera and briefly interrupt video.</label>
- <button>Enable SSH</button></form></details>"""
+ {wifi_option()}<button>Enable SSH and enroll monitoring</button></form></details>"""
 
 def listing(found,rows):
  body=f'<p>{len(found)} unique devices advertised · {len(rows)} registered slots</p><p>Check the serial number on the camera before adopting. Setup can create a missing axispi Viewer. Existing users stay unchanged. Camera IP addresses and NICE settings stay unchanged.</p>'
@@ -191,7 +205,7 @@ def listing(found,rows):
    body+='<details open id="slot-7"><summary>Clone and replace Camera 7 · preview first</summary>'+provision.start(rows,form)+'</details>'
   if known and known['ip']==ip:
    body+='<p>Registered · '+esc(known['camera'])+'</p>'
-   if r['ok']:body+=ssh_form(r)
+   if r['ok']:body+='<p>'+esc(ssh_enroll.status(r) if ssh_enroll else '')+'</p>'+ssh_form(r)
   elif not r['ok']:body+='<p>Address or identity unverified. Check LAN connectivity and HTTP availability.</p>'
   else:
    body+='<details><summary>'+('Update address' if known else 'Adopt at current IP' if m==provision.serial else 'Unassigned · Review adoption')+'</summary>'+form('adopt')+f'<input type="hidden" name="mac" value="{m}"><input type="hidden" name="ip" value="{ip}"><label>Assignment<select name="slot" required><option value="">Choose an action</option>'
@@ -202,11 +216,11 @@ def listing(found,rows):
     body+=f'<option value="{a["ip"]}">'+('Update ' if known else 'Replace ')+esc(a['camera'])+' · '+a['ip']+'</option>'
    body+='''</select></label><label>Name for new camera only<input name="name" maxlength="40"></label><p>Replacement keeps the slot name and rotation. Old credentials and reboot permissions are not transferred. History stays with the prior device.</p><fieldset><legend>Camera login</legend>
 <label><input type="radio" name="setup" value="auto" checked>Automatic setup</label>
-<p>Enter only the camera administrator password. AxisPi creates a missing axispi Viewer and saves a unique password locally. Existing accounts stay unchanged. Use an isolated wired network because the new Viewer password travels over HTTP.</p>
+<p>Enter only the camera administrator password. CamPi creates a missing axispi Viewer and saves a unique password locally. Existing accounts stay unchanged. Use an isolated wired network because the new Viewer password travels over HTTP.</p>
 <label>Administrator<input name="admin" value="root" autocomplete="off"></label>
 <label>Current administrator password<input name="adminpw" type="password" autocomplete="off"></label>
-<label><input type="checkbox" name="enable_ssh" value="yes"'''+(' checked' if ssh_enabled_by_default() else '')+'''>Enable SSH after automatic setup. Firmware 5.51 will restart this camera and briefly interrupt video.</label>
-<details><summary>Already have an axispi Viewer?</summary>
+<label><input type="checkbox" name="enable_ssh" value="yes"'''+(' checked' if ssh_enabled_by_default() else '')+'''>Enable SSH and monitoring after automatic setup. Firmware 5.51 will restart this camera and briefly interrupt video.</label>
+'''+wifi_option()+'''<details><summary>Already have an axispi Viewer?</summary>
 <label><input type="radio" name="setup" value="manual">Use existing Viewer instead</label>
 <label>Existing Viewer password<input type="password" name="password" autocomplete="off"></label></details></fieldset>
 <label><input type="checkbox" required name="confirmed" value="yes">I checked the serial and selected the correct slot.</label><button>Verify video and adopt</button></form></details>'''
@@ -287,7 +301,7 @@ def adopt(p):
   if r['ok'] and r['ip']==p.get('ip'):
    for item in rows:
     if item['mac']==r['mac'] and item['ip']==r['ip']:
-     return enable_camera_ssh(item,admin)
+     return enroll_monitor(dict(item,wifi=p.get('wifi_profile')=='yes'),admin,enable_camera_ssh(item,admin))
   return 'Registered camera not verified. Scan again.'
  if p.get('slot')=='initialize':return initialize(r,rows,p)
  try:updated,new=plan(rows,r,p)
@@ -295,6 +309,8 @@ def adopt(p):
  ip=new['ip'];pw=p.get('password','')
  if not matches(new):return 'Camera identity changed. Scan again.'
  auto=p.get('setup')=='auto'
+ if p.get('wifi_profile')=='yes' and (not auto or p.get('enable_ssh')!='yes' or p.get('admin')!='root'):
+  return 'Saved Wi-Fi requires automatic setup, root and SSH.'
  if not auto and not pw:return 'Enter an existing Viewer password or select automatic setup.'
  pending=key(new).with_suffix('.pending')
  created=False
@@ -339,7 +355,7 @@ def adopt(p):
  if result.startswith('Adopted '):
   pending.unlink(missing_ok=True)
   if auto and p.get('enable_ssh')=='yes':
-   result+=' '+enable_camera_ssh(new,admin)
+   result+=' '+enroll_monitor(dict(new,wifi=p.get('wifi_profile')=='yes'),admin,enable_camera_ssh(new,admin))
  elif created:
   if auto:return 'Viewer created and saved. Retry automatic setup. '+result
   return 'Viewer created. Retry with the same Viewer password. '+result
@@ -377,6 +393,14 @@ class Handler(BaseHTTPRequestHandler):
   global cache
   try:
    p=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+   if p['op'] in ('setup','find','join','profile'):
+    import web_setup,sys
+    try:data=web_setup.handle(sys.modules[__name__],p).encode()
+    except Exception as e:
+     self.log_message('setup error %s',type(e).__name__)
+     data=b'{"error":"Setup unavailable. Check discovery before retrying."}'
+    self.send_response(200);self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+    return
    if p['op']=='scan':
     cache=scan();body=listing(cache,fleet())
    elif p.get('op') in ('preview','apply') and p.get('ticket')==token:

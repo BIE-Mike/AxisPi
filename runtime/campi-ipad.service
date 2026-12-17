@@ -1,16 +1,16 @@
 [Unit]
-Description=AxisPi private iPad live viewer
+Description=CamPi private iPad live viewer
 After=network-online.target
 [Service]
-User=axispi
-WorkingDirectory=/home/axispi/axis-runtime
-ExecStart=/usr/bin/python3 -B /home/axispi/axis-runtime/ipad_live.py
+User=campi
+WorkingDirectory=/home/campi/campi-runtime
+ExecStart=/usr/bin/python3 -B /home/campi/campi-runtime/ipad_live.py
 Restart=on-failure
 RestartSec=4
 UMask=0077
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/home/axispi/axis-runtime/live
+ReadWritePaths=/home/campi/campi-runtime/live
 PrivateTmp=yes
 IPAddressDeny=any
 IPAddressAllow=192.0.2.0/24

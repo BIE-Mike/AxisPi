@@ -12,9 +12,10 @@ def changes(p,x):
   if x.get(k) is None:continue
   if x[k]>=70 and (p.get(k) or 0)<70:yield k.upper()+' high · '+str(x[k])+' °C'
   if x[k]<70 and (p.get(k) or 0)>=70:yield k.upper()+' below 70 °C'
-def ingest(data):
+def ingest(data,partial=False):
  now=int(time.time());d=read()
  for row in fleet():
+  if partial and row['ip'] not in data:continue
   mac=row['mac'];x=data.get(row['ip'])
   h=d.setdefault(mac,dict(samples=[],events=[]))
   err='SSH sample unavailable' if not x else 'Identity mismatch' if x['mac']!=mac else ''
@@ -30,7 +31,7 @@ def attach(rows,devices):
  for r in rows:
   h=d.get(devices[r['ip']]['mac'],{})
   lines=r['diag']=[]
-  if not h.get('samples'):lines.append(h.get('error') or 'Awaiting Mac readings');continue
+  if not h.get('samples'):lines.append(h.get('error') or 'Awaiting SSH readings');continue
   x=h['samples'][-1];age=int(now-x['at'])
   stale=age>420 or age< -30 or bool(h.get('error'))
   lines.append(('Stale · ' if stale else '')+'Sample '+time.strftime('%H:%M:%S',time.localtime(x['at'])))

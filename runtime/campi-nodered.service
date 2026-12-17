@@ -1,0 +1,14 @@
+[Unit]
+Description=CamPi local dashboard
+After=network-online.target
+[Service]
+User=campi
+WorkingDirectory=/home/campi/campi-runtime
+ExecStart=/usr/bin/node --max-old-space-size=192 /home/campi/campi-runtime/node_modules/node-red/red.js --userDir /home/campi/campi-runtime/data
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

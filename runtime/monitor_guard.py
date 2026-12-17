@@ -3,12 +3,12 @@ def decide(now,started,last,stamp):
  if now-started<210 or (last and now-last<900):return False
  return stamp is None or now-stamp>180
 if __name__=='__main__':
- svc='axis-nodered.service'
+ svc='campi-nodered.service'
  def ctl(*args):return subprocess.check_output(['/usr/bin/systemctl',*args,svc],text=True).strip()
  if ctl('show','-p','ActiveState','--value')!='active':quit()
  t=time.monotonic()
  start=int(ctl('show','-p','ActiveEnterTimestampMonotonic','--value'))/1000000
- mark=pathlib.Path('/run/axis-monitor-guard/restarted')
+ mark=pathlib.Path('/run/campi-monitor-guard/restarted')
  last=float(mark.read_text()) if mark.exists() else 0
  stamp=None
  try:

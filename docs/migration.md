@@ -1,0 +1,12 @@
+# Move an existing AxisPi controller to CamPi
+
+Use a reviewed checkout on the controller. The converter supports a running, trusted systemd installation with local unit files and a runtime at `/home/LOGIN/axis-runtime`. It accepts both the original operator-owned layout and the dedicated installer account. Stop adoptions, updates and pairing. Make a private backup of the old home, service definitions and configuration. Allow space for a second copy of the runtime. Inspect local integrations and any custom absolute paths first.
+
+1. Preview with `sudo python3 -I tools/migrate.py`. Resolve unit or account conflicts first.
+2. During a maintenance window run `sudo python3 -I tools/migrate.py --apply`. To rename a dedicated host, append `--hostname campi` after checking the name is available. Keep an IP-based management connection open. The option preserves the hostname across cloud-init runs and takes over management of /etc/hosts. Adjust DNS, SSH aliases and TLS certificates as needed.
+3. Check `systemctl status campi-nodered campi-inventory campi-performance.timer`. Verify fresh frames, discovery, graphs and the paired viewer. Test a second SSH connection before closing the first.
+4. For immediate rollback, before making new changes, run `sudo python3 -I tools/migrate.py --rollback`. A failed startup triggers the same rollback. This restores the previous units and original deployment. Data collected after cutover stays in the new tree. Do not retry over an existing conversion or delete either tree until reconciled.
+
+The locked service account is campi. Its runtime is /home/campi/campi-runtime. Original unit names remain systemd aliases. The legacy home and runtime are retained as a frozen fallback. Point external scripts to the new runtime and use the correct service identity. Old updater snapshots stay under the original owner. Do not run the old updater against the frozen tree. Rollback metadata is private under /var/backups/campi-migration.
+
+The converter preserves the installed feature set and site-specific files. It does not install new features, change camera accounts or reset pairing. The camera Viewer username axispi, existing SSH key comments, axispiterm URL handler and browser order key remain compatible. AXIS, VAPIX and RTSP retain their device and protocol meanings. A new install supports the browser wizard. Old installations without that wizard retain their existing adoption page.

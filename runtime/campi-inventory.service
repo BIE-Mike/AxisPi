@@ -1,0 +1,18 @@
+[Unit]
+Description=Local CamPi discovery and verified adoption
+After=avahi-daemon.service
+[Service]
+User=campi
+WorkingDirectory=/home/campi/campi-runtime
+ExecStart=/usr/bin/python3 /home/campi/campi-runtime/inventory.py
+Restart=on-failure
+RestartSec=10
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/campi/campi-runtime/data
+InaccessiblePaths=-/home/campi/.ssh /home/campi/campi-runtime/private
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+[Install]
+WantedBy=multi-user.target

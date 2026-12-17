@@ -35,7 +35,7 @@ for c in cams:
  data.append(dict(name=c['camera'],ip=c['ip'],points=points,error=h.get('error',''),events=[e for e in h.get('events',[]) if e[0]>=now-86400],loss=list(db.execute('select t,lost from samples where mac=? order by t',(mac,)))))
 template=P('performance.html')
 if template.exists():
- dest=P('/run/axis-performance/index.html')
+ dest=P('/run/campi-performance/index.html')
  tmp=dest.with_suffix('.tmp')
  tmp.write_text(template.read_text().replace('DATA_HERE',json.dumps([now,data],separators=(',',':')).replace('<','\\u003c')))
  tmp.replace(dest)

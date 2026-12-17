@@ -2,7 +2,7 @@
 # Optional profile for a dedicated headless controller. No packages removed.
 set -euo pipefail
 units=(ModemManager.service udisks2.service motd-news.timer)
-state=/var/lib/axispi-lean
+state=/var/lib/campi-lean
 case ${1:-audit} in
 audit)
   free -m

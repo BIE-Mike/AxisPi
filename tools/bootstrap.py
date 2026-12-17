@@ -33,7 +33,7 @@ def prepare(out, address, tablet=None):
     for d in ('data','private','live'):
         (out/d).mkdir(mode=0o700)
     files = [p for p in SOURCE.glob('*.py') if not p.name.startswith('test_')]
-    files += [SOURCE/x for x in ('performance.html','live/index.html','flows.json','settings.js','package.json','package-lock.json','axis-ipad.service')]
+    files += [SOURCE/x for x in ('performance.html','setup.html','live/index.html','flows.json','settings.js','package.json','package-lock.json','campi-ipad.service')]
     for src in files:
         rel = src.relative_to(SOURCE)
         if src.name in ('flows.json','settings.js'):
@@ -46,6 +46,7 @@ def prepare(out, address, tablet=None):
         (out/rel).write_text(s)
     (out/'data/fleet.json').write_text('[]\n')
     (out/'data/installer').touch()
+    (out/'data/controller-ip').write_text(address)
     shutil.copyfile(Path(__file__).with_name('enroll.py'),out/'enroll.py')
 
 

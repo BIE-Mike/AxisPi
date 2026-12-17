@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>AXIS · Performance</title>
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>CamPi · Performance</title>
 <style>
 *{box-sizing:border-box}body{background:#0c1d26;color:#eff9fa;font:15px system-ui;margin:auto;padding:24px 4%;max-width:1250px;color-scheme:dark}a{color:#94dfdc}header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}h1{font-size:clamp(23px,4vw,34px);letter-spacing:-1px;margin:18px 0}button,select{font:inherit;background:#193745;color:inherit;padding:10px 14px;border:1px solid #365565;border-radius:9px;cursor:pointer}button.active{background:#98ebe0;color:#102630}article{margin:12px 0;background:#142e3b;border:1px solid #254350;border-radius:14px;padding:15px}b{font-size:16px}strong{color:#8ce5d3;font-size:17px}p,small,time{color:#b3cbd4;line-height:1.6}canvas{display:block;width:100%;height:134px;touch-action:pan-y}#cursor{position:sticky;top:0;background:#0c1d26;padding:8px 0;color:#aee8ef}li{margin:9px 0}#warn{color:#ffc38a}nav{justify-content:flex-start}
 </style>
@@ -6,7 +6,7 @@
 <header><h1>Camera performance</h1><nav><select aria-label="Camera" id="cam"></select><div id="ranges"></div></nav></header>
 <small id="info"></small><div id="warn"></div>
 <div id="cursor"></div><main></main><article><b>Recent events</b><div id="events"></div></article>
-<p>Times use your browser’s local time zone. Packet loss measures five ICMP pings per minute from AxisPi. Hardware readings come from the Mac every three minutes. Wi-Fi reconnects use increases in the camera’s retained connection log. Log rotation and missed samples can undercount them. Gaps indicate missing readings.</p>
+<p>Times use your browser’s local time zone. Packet loss measures five ICMP pings per minute from CamPi. Hardware readings come from the Mac every three minutes. Wi-Fi reconnects use increases in the camera’s retained connection log. Log rotation and missed samples can undercount them. Gaps indicate missing readings.</p>
 <script type="application/json" id="samples">DATA_HERE</script><script>
 const [now,cams]=JSON.parse(document.getElementById('samples').textContent);
 if(!cams.length){document.body.textContent='Add a camera on the health dashboard and wait one minute.';}else{
