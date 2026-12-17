@@ -67,3 +67,31 @@ for endpoint in (url,inv.mjpeg_url(r['ip'])):
  assert mgr.find_user_password('camera',endpoint)==('axispi','fixture')
 assert mgr.find_user_password('camera','http://'+r['ip']+'/axis-cgi/pwdgrp.cgi')==(None,None)
 print('PASS viewer authentication scope for settings and MJPEG')
+with patch.object(inv,'matches',return_value=True),patch.object(inv,'ssh_banner',side_effect=[False,True]),patch.object(inv.u,'build_opener') as mock:
+ op=mock.return_value
+ op.open.return_value.__enter__.return_value.read.side_effect=[b'root.Network.SSH.Enabled=no',b'OK',b'root.Network.SSH.Enabled=yes']
+ assert 'enabled and responding' in inv.enable_camera_ssh(r,('root','example'))
+ assert op.open.call_args_list[1].kwargs['data']==b'action=update&Network.SSH.Enabled=yes'
+with patch.object(inv,'matches',return_value=False),patch.object(inv.u,'build_opener') as mock:
+ assert 'identity changed' in inv.enable_camera_ssh(r,('root','example'))
+ mock.assert_not_called()
+with patch.object(inv,'matches',return_value=True),patch.object(inv,'viewer_status',return_value='existing'),patch.object(inv,'verify_and_save',side_effect=['No frame','Adopted test']),patch.object(inv,'enable_camera_ssh',return_value='SSH verified') as enable,patch.object(inv,'key',return_value=inv.db),patch.object(inv.json,'loads',return_value=['axispi','fixture']),patch.object(inv,'fleet',return_value=rows):
+ auto=dict(q,setup='auto',enable_ssh='yes')
+ assert inv.adopt(auto)=='No frame'
+ enable.assert_not_called()
+ assert 'SSH verified' in inv.adopt(auto)
+ enable.assert_called_once()
+print('PASS SSH setting, identity and adoption gates')
+info=b'root.Brand.Brand=AXIS\nroot.Properties.Firmware.Version=5.51.7.6'
+editor=b'<textarea name="content">SSHD_ENABLED="no"\nSSHD_OPTIONS=""\n</textarea>'
+with patch.object(inv,'matches',return_value=True),patch.object(inv.u,'build_opener') as mock:
+ op=mock.return_value
+ read=op.open.return_value.__enter__.return_value.read
+ read.side_effect=[info,editor,b'Wrote',editor.replace(b'"no"',b'"yes"'),b'Restarting']
+ assert 'restart requested' in inv.legacy_ssh(r,('root','example'))
+ assert op.open.call_args.args[0].endswith('/restart.cgi')
+ read.side_effect=[info,editor,b'Wrote',editor]
+ assert 'Restart skipped' in inv.legacy_ssh(r,('root','example'))
+ read.side_effect=[info,editor.replace(b'OPTIONS=""',b'OPTIONS="custom"')]
+ assert 'No file changed' in inv.legacy_ssh(r,('root','example'))
+print('PASS legacy SSH, readback gate and custom configuration protection')

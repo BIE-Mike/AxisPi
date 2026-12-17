@@ -78,6 +78,106 @@ def initialize(r,rows,p):
  except Exception:pass
  return 'Password submitted. Setup not fully verified. Check login and frequency on the camera before adopting.'
 
+def ssh_enabled_by_default():
+ return (db.parent/'enable-ssh-on-adoption').is_file()
+
+def ssh_banner(ip):
+ try:
+  with socket.create_connection((ip,22),timeout=1) as conn:
+   return conn.recv(128).startswith(b'SSH-')
+ except OSError:return False
+
+def legacy_ssh(record,admin):
+ import re
+ from html.parser import HTMLParser
+ class Editor(HTMLParser):
+  def __init__(self):
+   super().__init__()
+   self.active=False
+   self.contents=[]
+  def handle_starttag(self,tag,attrs):
+   if tag=='textarea' and dict(attrs).get('name')=='content':
+    self.active=True
+    self.contents.append('')
+  def handle_data(self,text):
+   if self.active:self.contents[-1]+=text
+  def handle_endtag(self,tag):
+   if tag=='textarea':self.active=False
+ host='http://'+record['ip']
+ info=host+'/axis-cgi/param.cgi?action=list&group=Brand,Properties.Firmware'
+ path='/etc/conf.d/ssh'
+ editor=host+'/admin-bin/editcgi.cgi?file='+path
+ restart=host+'/axis-cgi/restart.cgi'
+ mgr=u.HTTPPasswordMgrWithDefaultRealm()
+ for url in (info,editor,restart):mgr.add_password(None,url,*admin)
+ op=u.build_opener(u.ProxyHandler({}),NoRedirect(),u.HTTPDigestAuthHandler(mgr))
+ def read(url):
+  with op.open(url,timeout=4) as response:return response.read(65536).decode()
+ fields=dict(line.split('=',1) for line in read(info).splitlines() if '=' in line)
+ if fields.get('root.Brand.Brand','').upper()!='AXIS' or not re.match(r'^5\.51(?:\.|$)',fields.get('root.Properties.Firmware.Version','')):
+  return 'SSH setting unavailable on this firmware.'
+ def config():
+  parser=Editor()
+  parser.feed(read(editor))
+  return parser.contents[0].replace('\r\n','\n') if len(parser.contents)==1 else ''
+ old=config()
+ if not re.fullmatch(r'\n*SSHD_ENABLED="(yes|no)"\nSSHD_OPTIONS=""\n*',old):
+  return 'Unrecognized SSH configuration. No file changed.'
+ if 'SSHD_ENABLED="yes"' in old:return 'SSH already configured. Check port 22 or restart the camera.'
+ new=old.replace('SSHD_ENABLED="no"','SSHD_ENABLED="yes"')
+ if not matches(record):return 'SSH skipped. Camera identity changed.'
+ data=urllib.parse.urlencode(dict(save_file=path,mode='0100644',convert_crlf_to_lf='on',content=new.replace('\n','\r\n'))).encode()
+ with op.open(editor,data=data,timeout=5) as response:response.read(4096)
+ if config()!=new or not matches(record):return 'SSH save unverified. Restart skipped.'
+ try:
+  read(restart)
+ except urllib.error.HTTPError as e:
+  if e.code not in (301,302,303):raise
+ except OSError:return 'SSH saved. Restart unconfirmed. Check again after startup.'
+ return 'SSH saved. Camera restart requested. Check SSH after startup.'
+
+def enable_camera_ssh(record,admin):
+ ip=record['ip']
+ try:
+  if not local(ip) or not matches(record):return 'SSH skipped. Camera identity changed.'
+  if ssh_banner(ip):return 'SSH already responding on port 22.'
+  url='http://'+ip+'/axis-cgi/param.cgi'
+  mgr=u.HTTPPasswordMgrWithDefaultRealm()
+  mgr.add_password(None,url,*admin)
+  op=u.build_opener(u.ProxyHandler({}),NoRedirect(),u.HTTPDigestAuthHandler(mgr))
+  def state():
+   with op.open(url+'?action=list&group=Network.SSH.Enabled',timeout=4) as response:
+    for line in response.read(4096).decode().splitlines():
+     k,_,v=line.partition('=')
+     if k=='root.Network.SSH.Enabled':return v.strip('" ').lower()
+  try:current=state()
+  except urllib.error.HTTPError as e:
+   if e.code not in (400,404):raise
+   current=None
+  if current not in ('yes','no'):return legacy_ssh(record,admin)
+  if current=='no':
+   if not matches(record):return 'SSH skipped. Camera identity changed.'
+   with op.open(url,data=b'action=update&Network.SSH.Enabled=yes',timeout=5) as response:
+    if response.read(256).strip()!=b'OK':return 'Camera did not confirm SSH activation.'
+   if state()!='yes':return 'SSH setting could not be verified.'
+  for delay in (0,0.5,1,2):
+   time.sleep(delay)
+   if not matches(record):return 'SSH unverified. Camera identity changed.'
+   if ssh_banner(ip):return 'SSH enabled and responding on port 22.'
+  return 'SSH enabled but port 22 has not responded yet.'
+ except urllib.error.HTTPError as e:return 'SSH setup HTTP error '+str(e.code)+'. Check administrator access.'
+ except Exception:return 'SSH setup unverified. Check the camera and retry from discovery.'
+
+def ssh_form(r):
+ return '<details><summary>Enable SSH</summary>'+form('adopt')+f"""
+ <input type="hidden" name="slot" value="ssh">
+ <input type="hidden" name="ip" value="{esc(r['ip'])}">
+ <input type="hidden" name="mac" value="{esc(r['mac'])}">
+ <label>Administrator<input name="admin" value="root" required></label>
+ <label>Current administrator password<input name="adminpw" type="password" required autocomplete="off"></label>
+ <label><input type="checkbox" name="confirmed" value="yes" required>I verified the serial and want to enable remote shell access. Firmware 5.51 will restart this camera and briefly interrupt video.</label>
+ <button>Enable SSH</button></form></details>"""
+
 def listing(found,rows):
  body=f'<p>{len(found)} unique devices advertised · {len(rows)} registered slots</p><p>Check the serial number on the camera before adopting. Setup can create a missing axispi Viewer. Existing users stay unchanged. Camera IP addresses and NICE settings stay unchanged.</p>'
  for m,r in sorted(found.items(),key=lambda x:x[0] in [a['mac'] for a in rows]):
@@ -89,7 +189,9 @@ def listing(found,rows):
    continue
   if m==provision.serial and ip==provision.target and r['ok'] and not known and any(x['ip']==provision.final and not x['mac'] for x in rows):
    body+='<details open id="slot-7"><summary>Clone and replace Camera 7 · preview first</summary>'+provision.start(rows,form)+'</details>'
-  if known and known['ip']==ip:body+='<p>Registered · '+esc(known['camera'])+'</p>'
+  if known and known['ip']==ip:
+   body+='<p>Registered · '+esc(known['camera'])+'</p>'
+   if r['ok']:body+=ssh_form(r)
   elif not r['ok']:body+='<p>Address or identity unverified. Check LAN connectivity and HTTP availability.</p>'
   else:
    body+='<details><summary>'+('Update address' if known else 'Adopt at current IP' if m==provision.serial else 'Unassigned · Review adoption')+'</summary>'+form('adopt')+f'<input type="hidden" name="mac" value="{m}"><input type="hidden" name="ip" value="{ip}"><label>Assignment<select name="slot" required><option value="">Choose an action</option>'
@@ -103,6 +205,7 @@ def listing(found,rows):
 <p>Enter only the camera administrator password. AxisPi creates a missing axispi Viewer and saves a unique password locally. Existing accounts stay unchanged. Use an isolated wired network because the new Viewer password travels over HTTP.</p>
 <label>Administrator<input name="admin" value="root" autocomplete="off"></label>
 <label>Current administrator password<input name="adminpw" type="password" autocomplete="off"></label>
+<label><input type="checkbox" name="enable_ssh" value="yes"'''+(' checked' if ssh_enabled_by_default() else '')+'''>Enable SSH after automatic setup. Firmware 5.51 will restart this camera and briefly interrupt video.</label>
 <details><summary>Already have an axispi Viewer?</summary>
 <label><input type="radio" name="setup" value="manual">Use existing Viewer instead</label>
 <label>Existing Viewer password<input type="password" name="password" autocomplete="off"></label></details></fieldset>
@@ -178,6 +281,14 @@ def adopt(p):
  r=cache.get(p.get('mac'))
  if not r:return 'Scan again.'
  rows=fleet()
+ if p.get('slot')=='ssh':
+  admin=(p.get('admin','').strip(),p.get('adminpw',''))
+  if not all(admin):return 'Enter the current camera administrator login.'
+  if r['ok'] and r['ip']==p.get('ip'):
+   for item in rows:
+    if item['mac']==r['mac'] and item['ip']==r['ip']:
+     return enable_camera_ssh(item,admin)
+  return 'Registered camera not verified. Scan again.'
  if p.get('slot')=='initialize':return initialize(r,rows,p)
  try:updated,new=plan(rows,r,p)
  except ValueError as e:return str(e)
@@ -227,6 +338,8 @@ def adopt(p):
   result='Could not finish adoption. Check inventory before retrying.'
  if result.startswith('Adopted '):
   pending.unlink(missing_ok=True)
+  if auto and p.get('enable_ssh')=='yes':
+   result+=' '+enable_camera_ssh(new,admin)
  elif created:
   if auto:return 'Viewer created and saved. Retry automatic setup. '+result
   return 'Viewer created. Retry with the same Viewer password. '+result

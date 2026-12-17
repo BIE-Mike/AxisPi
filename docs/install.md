@@ -56,3 +56,9 @@ Restore with `sudo bash tools/lean.sh restore` on the same machine. Keep /var/li
 Discovery checks unregistered M1034-W cameras for the legacy factory password page. Scanning alone does not configure a device. Verify the serial, enter the new root password twice, select the local power line frequency (60 Hz is preselected), and confirm. The legacy form sends the password over unencrypted HTTP. Use only an isolated wired setup network or use the camera's own HTTPS setup instead. AxisPi does not save this administrator password.
 
 After verified setup, scan again to add the camera and create its separate Viewer. If verification fails, check the camera directly before retrying. The password may already have been set. AxisPi skips frequency writes if the camera reports that frequency is already configured. Other models should complete initial setup in their own web interface.
+
+## Optional SSH on adoption
+
+Select **Enable SSH** during automatic setup to request remote shell access after video verification. For an existing registered device, use **Enable SSH** in discovery. Keep SSH restricted to a trusted management network. To preselect it on this installation, create an empty file named `data/enable-ssh-on-adoption` in the runtime directory. Remove the file to restore the unchecked default.
+
+AxisPi checks port 22 and skips active SSH services. For devices exposing Network.SSH.Enabled it requests activation and checks for an SSH banner. For AXIS OS 5.51 it recognizes the standard SSH configuration with empty options, checks the saved change and requests a device restart. Expect a brief video interruption. Check the connection after startup. Custom configurations are left alone. SSH account enrollment and host key trust are separate. Viewer-only adoption does not change SSH.
