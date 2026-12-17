@@ -97,7 +97,7 @@ def plan(root, repo, target):
                 for field,value in node.items():
                     if old[key][field]!=value:
                         if key=='a7' and field=='func' and 'const notice=' in value and 'const notice=' in old[key][field]:
-                            # Allow the popup already installed on the legacy dashboard.
+                            # Allow the notification already installed on the legacy dashboard.
                             partial=value.split('const notice=',1)[0]+'const notice='+old[key][field].split('const notice=',1)[1]
                             if by_id[key].get(field)==partial:
                                 by_id[key][field]=value

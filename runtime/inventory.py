@@ -123,10 +123,19 @@ def plan(rows,r,p):
  if not old:raise ValueError('Choose a valid slot.')
  new.update(camera=old['camera'],flip=old['flip'])
  return [new if a==old else a for a in rows],new
+def mjpeg_url(ip):
+ return 'http://'+ip+'/axis-cgi/mjpg/video.cgi?fps=1'
+
+def viewer_manager(ip,url,login):
+ mgr=u.HTTPPasswordMgrWithDefaultRealm()
+ for endpoint in (url,mjpeg_url(ip)):
+  mgr.add_password(None,endpoint,*login)
+ return mgr
+
 def viewer_capability(op,ip):
  # Read only the response headers. A full frame is verified by the viewer.
  try:
-  with op.open('http://'+ip+'/axis-cgi/mjpg/video.cgi?fps=1',timeout=4) as response:
+  with op.open(mjpeg_url(ip),timeout=4) as response:
    if response.headers.get_content_type()=='multipart/x-mixed-replace':
     return 'MJPEG endpoint available'
  except (OSError,ValueError):
@@ -227,7 +236,7 @@ def verify_and_save(ip,pw,new,rows,updated):
  global token
  login=['axispi',pw]
  url='http://'+ip+'/axis-cgi/param.cgi?action=list&group=Brand,Properties.Firmware'
- mgr=u.HTTPPasswordMgrWithDefaultRealm();mgr.add_password(None,url,*login)
+ mgr=viewer_manager(ip,url,login)
  try:
   op=u.build_opener(u.ProxyHandler({}),NoRedirect(),u.HTTPDigestAuthHandler(mgr))
   with op.open(url,timeout=4) as res:b=res.read(8192)

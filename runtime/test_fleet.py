@@ -61,3 +61,9 @@ with tempfile.TemporaryDirectory() as td:
   assert verify.call_args.args[1]==pw and not pending.exists()
   create.assert_called_once()
 print('PASS automatic setup, private storage, existing account protection and retry')
+url='http://'+r['ip']+'/axis-cgi/param.cgi?action=list'
+mgr=inv.viewer_manager(r['ip'],url,('axispi','fixture'))
+for endpoint in (url,inv.mjpeg_url(r['ip'])):
+ assert mgr.find_user_password('camera',endpoint)==('axispi','fixture')
+assert mgr.find_user_password('camera','http://'+r['ip']+'/axis-cgi/pwdgrp.cgi')==(None,None)
+print('PASS viewer authentication scope for settings and MJPEG')
