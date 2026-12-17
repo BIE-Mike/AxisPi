@@ -23,14 +23,12 @@ The first command inside CamPi checks the host without making changes. Select th
 
 The script installs dependencies, a local Node 22 runtime, Node-RED, the minute health check, inventory service and 24-hour sampler under /home/campi/campi-runtime. The viewer is optional. Camera reboot permissions, the privileged dashboard restart guard, workstation SSH collection and the site-specific cloning workflow remain unconfigured.
 
-## Add the first camera
-
 ## Guided camera setup
 
 After installation, start the printed SSH tunnel and open [Set up CamPi](http://127.0.0.1:11880/cameras/setup). An empty dashboard redirects here after the first check. Choose **Setup wizard** on the dashboard to return later. No camera setup commands are required.
 
 1. Connect the cameras by Ethernet on an isolated LAN. Older cameras use plain HTTP for account setup and initial public key lookup.
-2. Choose the administrator username and factory power frequency. Optional SSH monitoring requires root, may restart the camera and restricts the Pi key to diagnostics from its address.
+2. Choose **Allow local network access**. Verify the controller IP, interface and /24 network. The gateway is the router on that network. If several routes exist, verify the address manually. Choose the administrator username and factory power frequency. Optional SSH monitoring requires root, may restart the camera and restricts the Pi key to diagnostics from its address.
 3. With SSH enabled you can save a 2.4 GHz WPA-PSK profile for compatible cameras. The profile is stored unencrypted under data/ssh-enroll with mode 0600. Protect the SD card and backups. Saving replaces the local profile. Wi-Fi changes apply only to selected wired M1034-W cameras on firmware 5.51 with automatic interface selection and wired DHCP.
 4. Select **Find cameras** and check the serial. Enter a name and the current administrator password, or confirm a new root password for supported factory cameras. Supply an existing Viewer password only when needed. Otherwise CamPi generates a unique Viewer login. Administrator passwords are used during setup and are not saved.
 5. Reserve the discovered IP before assigning it to wireless. Confirm the serial and choose **Verify video and adopt**. Wait for enrollment status in Discovery before disconnecting Ethernet and power-cycling. Check the wireless reading and a fresh frame. Choose **Add another camera** to continue.

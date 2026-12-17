@@ -37,4 +37,3 @@ for row in rows:
  x=data[row['ip']]
  print(row['ip'], 'verified' if x and x['mac']==row['mac'] else 'unavailable')
 if sys.argv[1:]==['--publish']:telemetry.ingest(data,partial=True)
-

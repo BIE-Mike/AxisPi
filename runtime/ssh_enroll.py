@@ -152,4 +152,3 @@ def status(r):
         try: return (directory/(r['mac']+'.status')).read_text()
         except OSError: pass
     return ''
-
